@@ -89,6 +89,7 @@ function add_objective!(connection, model, variables, expressions, model_paramet
         lambda,
         :shut_down,
     )
+    _add_demand_response_penalty!(connection, model, variables, objective_expr, lambda)
     _add_conditional_value_at_risk_term!(
         connection,
         model,
