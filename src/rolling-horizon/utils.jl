@@ -146,14 +146,21 @@ function save_solution_of_one_table_into_full_table!(
     window_start,
     move_forward,
 )
+    global_end = window_start + move_forward - 1
+    save_length = if global_end <= horizon_length
+        move_forward
+    else
+        horizon_length - window_start + 1
+    end
+
     DuckDB.query(
         connection,
         """
         UPDATE full_$table_name
         SET $solution_column = $table_name.$solution_column
         FROM $table_name WHERE $where_condition
-            AND full_$table_name.time_block_start = ($(window_start - 1) + $table_name.time_block_start - 1) % $horizon_length + 1
-            AND $table_name.time_block_end <= $move_forward -- only save the move_forward window
+            AND full_$table_name.time_block_start = $(window_start - 1) + $table_name.time_block_start
+            AND $table_name.time_block_end <= $save_length
         """,
     )
 
