@@ -6,11 +6,8 @@ updates:
     schedule:
       interval: "weekly"
   - package-ecosystem: "julia"
-    directories:
-      - "/"
-      - "/benchmark"
-      - "/docs"
-      - "/test"
+    # The root Project.toml workspace covers test, docs, and benchmark.
+    directory: "/"
     schedule:
       interval: "weekly"
     ignore:
