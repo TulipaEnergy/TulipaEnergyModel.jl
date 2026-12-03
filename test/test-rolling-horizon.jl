@@ -1,3 +1,74 @@
+@testsnippet RollingHorizonSaveSetup begin
+    connection = DBInterface.connect(DuckDB.DB)
+    horizon_length = 10
+    opt_window_length = 6
+    move_forward = 4
+    columns = [:asset, :time_block_start, :time_block_end, :solution]
+
+    _create_table_for_tests(
+        connection,
+        "initial_solution",
+        [("battery", t, t, -t) for t in 1:horizon_length],
+        columns,
+    )
+    _create_table_for_tests(
+        connection,
+        "var_test",
+        [("battery", t, t, 100 + t) for t in 1:opt_window_length],
+        columns,
+    )
+    DuckDB.execute(
+        connection,
+        "CREATE OR REPLACE TEMP TABLE full_var_test AS FROM initial_solution",
+    )
+end
+
+@testitem "Saving rolling horizon results within the horizon" setup =
+    [CommonSetup, RollingHorizonSaveSetup] tags = [:rolling_horizon, :unit, :fast] begin
+    for (window_start, expected) in (
+        (3, [-1, -2, 101, 102, 103, 104, -7, -8, -9, -10]),
+        (7, [-1, -2, -3, -4, -5, -6, 101, 102, 103, 104]),
+    )
+        DuckDB.execute(connection, "UPDATE full_var_test SET solution = -time_block_start")
+
+        TEM.save_solution_of_one_table_into_full_table!(
+            connection,
+            "var_test",
+            "full_var_test.asset = var_test.asset",
+            "solution",
+            horizon_length,
+            window_start,
+            move_forward,
+        )
+
+        result = DataFrame(
+            DuckDB.query(
+                connection,
+                "SELECT solution FROM full_var_test ORDER BY time_block_start",
+            ),
+        )
+        @test result.solution == expected
+    end
+end
+
+@testitem "Saving rolling horizon results beyond the horizon" setup =
+    [CommonSetup, RollingHorizonSaveSetup] tags = [:rolling_horizon, :unit, :fast] begin
+    TEM.save_solution_of_one_table_into_full_table!(
+        connection,
+        "var_test",
+        "full_var_test.asset = var_test.asset",
+        "solution",
+        horizon_length,
+        9,
+        move_forward,
+    )
+
+    result = DataFrame(
+        DuckDB.query(connection, "SELECT solution FROM full_var_test ORDER BY time_block_start"),
+    )
+    @test result.solution == [-1, -2, -3, -4, -5, -6, -7, -8, 101, 102]
+end
+
 @testitem "add_rolling_horizon_parameters created Parameters" setup = [CommonSetup] tags =
     [:rolling_horizon, :unit] begin
     connection = DBInterface.connect(DuckDB.DB)
