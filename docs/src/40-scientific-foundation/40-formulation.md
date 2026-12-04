@@ -181,6 +181,10 @@ The parameter $p^{\text{min operating point}}_{a,y}$ is also used for producer a
 | $p^{\text{maximum up time}}_{a,y}$     | $\mathbb{N}_{+}$ | $a \in \mathcal{A^{\text{uc max up}}}_y$ | Maximum amount of time for which asset $a$ can continuously operate once it has been turned on, at year $y$              | [h]            |
 | $p^{\text{start up cost}}_{a,y}$       | $\mathbb{R}_{+}$ | $a \in \mathcal{A^{\text{uc 3var}}}_y$   | Cost per unit started up for asset $a$ at year $y$                                                                       | [kEUR/unit]    |
 | $p^{\text{shut down cost}}_{a,y}$      | $\mathbb{R}_{+}$ | $a \in \mathcal{A^{\text{uc 3var}}}_y$   | Cost per unit shut down for asset $a$ at year $y$                                                                        | [kEUR/unit]    |
+| $p^{\text{init units on}}_{a,y}$       | $\mathbb{R}_{+}$ | $a \in \mathcal{A^{\text{uc}}}_y$        | [optional] Units on of asset $a$ just before each representative period at year $y$ (initial state)                      | [units]        |
+| $p^{\text{init on duration}}_{a,y}$    | $\mathbb{R}_{+}$ | $a \in \mathcal{A^{\text{uc 3var}}}_y$   | [optional] Time that the initially-on units of asset $a$ have been on before each representative period at year $y$      | [h]            |
+| $p^{\text{init off duration}}_{a,y}$   | $\mathbb{R}_{+}$ | $a \in \mathcal{A^{\text{uc 3var}}}_y$   | [optional] Time that the initially-off units of asset $a$ have been off before each representative period at year $y$    | [h]            |
+| $p^{\text{init output flow}}_{a,y}$    | $\mathbb{R}_{+}$ | $a \in \mathcal{A^{\text{uc}}}_y$        | [optional] Output flow of asset $a$ just before each representative period at year $y$ (initial state)                   | [MW]           |
 
 ### Parameters for Flows
 
@@ -476,8 +480,8 @@ flows\_operational\_cost_{s} &=
 \sum_{y \in \mathcal{Y}} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B_{k_y}}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{duration}}_{b_{k_y}} \cdot \bigg( \sum_{f \in F^{\text{out}}_{a,y} | a \in \mathcal{A}^{\text{compact profiles}} \cup \mathcal{A}^{\text{aggregated}} \cup \mathcal{A}^{\text{operation}} } (p^{\text{commodity price}}_{f, y} / p^{\text{producer efficiency}}_{f, v} + p^{\text{operational cost}}_{f, y}) \cdot v^{\text{flow}}_{f,k_y,b_{k_y}} \\
 & + \sum_{f \in F^{\text{out}}_{a,y} | a \in \mathcal{A}^{\text{compact efficiencies}}}  \sum_{v \in \mathcal{V}} (p^{\text{commodity price}}_{f, y} / p^{\text{producer efficiency}}_{f, v} + p^{\text{operational cost}}_{f, y}) \cdot v^{\text{vintage flow}}_{f,v,k_y,b_{k_y}} \bigg) \\
 unit\_on\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B_{k_y}}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{units on cost}}_{a,y} \cdot p^{\text{duration}}_{b_{k_y}} \cdot v^{\text{units on}}_{a,k_y,b_{k_y}} \\
-start\_up\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{\substack{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y} \\ \text{start}(b_{k_y}) > 1}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{start up cost}}_{a,y} \cdot v^{\text{start up}}_{a,k_y,b_{k_y}} \\
-shut\_down\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{\substack{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y} \\ \text{start}(b_{k_y}) > 1}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{shut down cost}}_{a,y} \cdot v^{\text{shut down}}_{a,k_y,b_{k_y}}
+start\_up\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{start up cost}}_{a,y} \cdot v^{\text{start up}}_{a,k_y,b_{k_y}} \\
+shut\_down\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{shut down cost}}_{a,y} \cdot v^{\text{shut down}}_{a,k_y,b_{k_y}}
 \end{aligned}
 ```
 
@@ -639,21 +643,55 @@ e^{\text{flow above min}}_{a,k_y,b_{k_y}} \geq 0  \quad
 \\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc}}_y, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B}_{k_y}
 ```
 
+#### [Initial and boundary conditions](@id uc-initial-conditions)
+
+The commitment state before the first block of each representative period is given by the optional initial state of the asset. Let $\mathcal{A}^{\text{uc init}}_y \subseteq \mathcal{A}^{\text{uc}}_y$ be the assets with a defined $p^{\text{init units on}}_{a,y}$, and let $b^{\text{first}}_{k_y}$ and $b^{\text{last}}_{k_y}$ be the first and last blocks of $\mathcal{B}^{\text{uc}}_{a,y,k_y}$.
+
+- For $a \in \mathcal{A}^{\text{uc init}}_y$, the block before $b^{\text{first}}_{k_y}$ has $p^{\text{init units on}}_{a,y}$ units on. The same initial state applies to every representative period.
+- For $a \notin \mathcal{A}^{\text{uc init}}_y$, the model uses a cyclic boundary condition: the block before $b^{\text{first}}_{k_y}$ is $b^{\text{last}}_{k_y}$, and the minimum/maximum up and down time windows wrap around to the end of the representative period.
+- In a rolling-horizon run, the initial state of each window is the solution of the previous window, including the start-up and shut-down history inside the minimum/maximum up and down time windows. See the [rolling horizon tutorial](@ref rolling-horizon-tutorial).
+
+The durations $p^{\text{init on duration}}_{a,y}$ and $p^{\text{init off duration}}_{a,y}$ are converted to a number of timesteps as $n^{\text{on}}_{a,y} = \max\left(\left\lceil p^{\text{init on duration}}_{a,y} \right\rceil, 1\right)$ and $n^{\text{off}}_{a,y} = \max\left(\left\lceil p^{\text{init off duration}}_{a,y} \right\rceil, 1\right)$ with hourly timesteps. The initially-on units are treated as units that started up at timestep $1 - n^{\text{on}}_{a,y}$, and the initially-off units ($v^{\text{available units}}_{a,y} - p^{\text{init units on}}_{a,y}$) as units that shut down at timestep $1 - n^{\text{off}}_{a,y}$. A missing duration means that the corresponding minimum time is already satisfied.
+
+When $a \in \mathcal{A}^{\text{uc init}}_y$, the following terminal condition prevents the model from benefiting from leaving fewer units on at the end of the representative period than at its start. It is not added in a rolling-horizon run, where the next window continues from the solution.
+
+```math
+v^{\text{on}}_{a, k_y, b^{\text{last}}_{k_y}} \geq p^{\text{init units on}}_{a,y} \quad
+\\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc init}}_y, \forall k_y \in \mathcal{K}_y
+```
+
 #### Tight logical constraints for start-up and shut-down variables
 
 ```math
 v^{\text{on}}_{a, k_y, b_{k_y}} - v^{\text{on}}_{a, k_y, (b_{k_y} - 1)} = v^{\text{start up}}_{a, k_y, b_{k_y}} - v^{\text{shut down}}_{a, k_y, b_{k_y}} \quad
-\\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc 3var}}_y, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B}_{k_y}
+\\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc 3var}}_y, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B}_{k_y} \setminus \{b^{\text{first}}_{k_y}\}
+\\ v^{\text{on}}_{a, k_y, b^{\text{first}}_{k_y}} - p^{\text{init units on}}_{a,y} = v^{\text{start up}}_{a, k_y, b^{\text{first}}_{k_y}} - v^{\text{shut down}}_{a, k_y, b^{\text{first}}_{k_y}} \quad
+\\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc 3var}}_y \cap \mathcal{A}^{\text{uc init}}_y, \forall k_y \in \mathcal{K}_y
+\\ v^{\text{on}}_{a, k_y, b^{\text{first}}_{k_y}} - v^{\text{on}}_{a, k_y, b^{\text{last}}_{k_y}} = v^{\text{start up}}_{a, k_y, b^{\text{first}}_{k_y}} - v^{\text{shut down}}_{a, k_y, b^{\text{first}}_{k_y}} \quad
+\\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc 3var}}_y \setminus \mathcal{A}^{\text{uc init}}_y, \forall k_y \in \mathcal{K}_y
 ```
 
 #### Minimum Up and Down Time Constraints
 
 ```math
-\sum_{\substack{i \in \mathcal{B}^{\text{su}}_{a, y, {k_y}}\text{: start}(b_{k_y}) - p_{a,y}^{\text{minimum up time}} + 1 \\ \leq \text{start}(i) \leq \text{start}(b_{k_{y}})}} v_{a, k_y, i}^{\text{start up}} \leq v_{a, k_y, b'}^{\text{units on}} \quad
+\sum_{\substack{i \in \mathcal{B}^{\text{su}}_{a, y, {k_y}}\text{: start}(b_{k_y}) - p_{a,y}^{\text{minimum up time}} + 1 \\ \leq \text{start}(i) \leq \text{start}(b_{k_{y}})}} v_{a, k_y, i}^{\text{start up}} + e^{\text{start up before}}_{a,k_y,b_{k_y}} \leq v_{a, k_y, b'}^{\text{units on}} \quad
 \\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc 3var}}_y, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B}_{k_y}, b' = {B}^{\text{uc}}_{a, y, k_y}(b_{k_y})
-\\ \sum_{\substack{i \in \mathcal{B}^{\text{su}}_{a, y, {k_y}}\text{: start}(b_{k_y}) - p_{a,y}^{\text{minimum down time}} + 1 \\ \leq \text{start}(i) \leq \text{start}(b_{k_{y}})}}^{b_{k_y}} v_{a, k_y, i}^{\text{shut down}} \leq v^{\text{available units}}_{a,y} - v_{a, k_y, b'}^{\text{units on}} \quad
+\\ \sum_{\substack{i \in \mathcal{B}^{\text{su}}_{a, y, {k_y}}\text{: start}(b_{k_y}) - p_{a,y}^{\text{minimum down time}} + 1 \\ \leq \text{start}(i) \leq \text{start}(b_{k_{y}})}}^{b_{k_y}} v_{a, k_y, i}^{\text{shut down}} + e^{\text{shut down before}}_{a,k_y,b_{k_y}} \leq v^{\text{available units}}_{a,y} - v_{a, k_y, b'}^{\text{units on}} \quad
 \\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc 3var}}_y, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B}_{k_y}, b' = {B}^{\text{uc}}_{a, y, k_y}(b_{k_y})
 ```
+
+The terms $e^{\text{start up before}}_{a,k_y,b_{k_y}}$ and $e^{\text{shut down before}}_{a,k_y,b_{k_y}}$ count the start-ups and shut-downs before the first block that are still inside the window of $b_{k_y}$, according to the [initial and boundary conditions](@ref uc-initial-conditions). With $T_{k_y}$ timesteps in the representative period:
+
+```math
+e^{\text{start up before}}_{a,k_y,b_{k_y}} =
+\begin{cases}
+\sum_{\substack{i \in \mathcal{B}^{\text{su}}_{a, y, {k_y}}\text{: start}(i) > \text{start}(b_{k_y}), \\ \text{start}(i) \geq \text{start}(b_{k_y}) - p_{a,y}^{\text{minimum up time}} + 1 + T_{k_y}}} v_{a, k_y, i}^{\text{start up}} & \text{if } a \notin \mathcal{A}^{\text{uc init}}_y, \\
+p^{\text{init units on}}_{a,y} & \text{if } a \in \mathcal{A}^{\text{uc init}}_y \text{ and } \text{start}(b_{k_y}) \leq p_{a,y}^{\text{minimum up time}} - n^{\text{on}}_{a,y}, \\
+0 & \text{otherwise.}
+\end{cases}
+```
+
+The term $e^{\text{shut down before}}_{a,k_y,b_{k_y}}$ is defined in the same way with $v^{\text{shut down}}$ and $p_{a,y}^{\text{minimum down time}}$, except that the initial term is $v^{\text{available units}}_{a,y} - p^{\text{init units on}}_{a,y}$ if $\text{start}(b_{k_y}) \leq p_{a,y}^{\text{minimum down time}} - n^{\text{off}}_{a,y}$. In that case, the constraint is equivalent to bounding the shut-downs in the window by $p^{\text{init units on}}_{a,y} - v_{a, k_y, b'}^{\text{units on}}$, so the initially-off units stay off. The initial terms are zero when the corresponding duration is missing.
 
 #### [Maximum Up Time Constraint](@id maximum-up-time-constraint)
 
@@ -668,8 +706,8 @@ The following notes apply to this constraint:
 
 - The data validation requires $p^{\text{maximum up time}}_{a,y} \geq p^{\text{minimum up time}}_{a,y}$.
 - As in the minimum up time constraint, the window is rounded up to whole time blocks. When the blocks are longer than one hour, the effective maximum up time can be longer than $p^{\text{maximum up time}}_{a,y}$.
-- The window stops at the start of the representative period. Since the first block has no previous units on value, a unit that is on in the first block counts as started there.
-- For a single unit with equally spaced periods, constant integer time bounds, and consistent fixed history, the logical, minimum up/down time, and maximum up time constraints describe the convex hull of feasible commitment trajectories. This result covers the isolated temporal commitment constraints, not the full model with output limits, ramping, or investment decisions. Tulipa uses the representative-period boundary convention described above, not user-specified commitment history. For assets with several units, the constraint applies to aggregate start-ups and units on rather than tracking individual units; no full-model tightness guarantee is implied.
+- Before the first block, the window follows the [initial and boundary conditions](@ref uc-initial-conditions). If $p^{\text{init units on}}_{a,y}$ is defined but $p^{\text{init on duration}}_{a,y}$ is missing, the initially-on units count as started in the first block.
+- For a single unit with equally spaced periods, constant integer time bounds, and consistent fixed history, the logical, minimum up/down time, and maximum up time constraints describe the convex hull of feasible commitment trajectories. This result covers the isolated temporal commitment constraints, not the full model with output limits, ramping, or investment decisions. The fixed history is given by the initial state; without it, Tulipa uses the cyclic boundary condition, which is not a fixed history. For assets with several units, the constraint applies to aggregate start-ups and units on rather than tracking individual units; no full-model tightness guarantee is implied.
 
 ### [Minimum Output Constraints Without Unit Commitment](@id min-output-constraints-without-unit-commitment)
 
@@ -741,7 +779,16 @@ r^{\text{down}}_{a,y,b_{k_y}} \cdot v^{\text{on}}_{a,k_y,b_{k_y}-1}
 \end{aligned}
 ```
 
-These constraints apply to every non-initial block for assets in $\mathcal{A}^{\text{ramp}}_y \cap \mathcal{A}^{\text{uc}}_y$, for both the `basic` and `3var` methods. Under flexible temporal resolution, $p^{\text{duration}}_{b_{k_y}}$ is the minimum duration of the outgoing flows in the block, as in the ramp-difference constraints above.
+These constraints apply to every block for assets in $\mathcal{A}^{\text{ramp}}_y \cap \mathcal{A}^{\text{uc}}_y$, for both the `basic` and `3var` methods. Under flexible temporal resolution, $p^{\text{duration}}_{b_{k_y}}$ is the minimum duration of the outgoing flows in the block, as in the ramp-difference constraints above.
+
+#### First block of the ramping constraints WITH Unit Commitment Method
+
+In the first block of each representative period, the previous block $b_{k_y}-1$ of the ramping constraints with unit commitment follows the [initial and boundary conditions](@ref uc-initial-conditions):
+
+- If $a \notin \mathcal{A}^{\text{uc init}}_y$, the previous block is the last block of the representative period (cyclic condition).
+- If $a \in \mathcal{A}^{\text{uc init}}_y$, $v^{\text{on}}_{a,k_y,b_{k_y}-1}$ is replaced by $p^{\text{init units on}}_{a,y}$ and $e^{\text{flow above min}}_{a,k_y,b_{k_y}-1}$ by the initial flow above the minimum operating point
+  $p^{\text{init output flow}}_{a,y} - p^{\text{capacity}}_{a} \cdot p^{\text{min operating point}}_{a,y} \cdot p^{\text{init units on}}_{a,y}$. Since the availability profile before the first block is unknown, the shut-down limit uses $p^{\text{availability profile}}_{a,y,k_y,b_{k_y}-1} = 1$.
+- If $a \in \mathcal{A}^{\text{uc init}}_y$ but $p^{\text{init output flow}}_{a,y}$ is missing, only the start-up limit is added in the first block.
 
 #### Maximum Ramp-Up Rate Limit WITHOUT Unit Commitment Method
 
