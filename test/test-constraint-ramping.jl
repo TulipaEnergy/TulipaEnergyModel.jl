@@ -11,6 +11,8 @@
         max_ramp_down = 0.5,
         num_timesteps = 3,
         partition = 1,
+        initial_state = (;),
+        rolling_horizon = false,
     )
         tulipa = TB.TulipaData()
         TB.add_asset!(tulipa, "demand", :consumer; peak_demand = 1000.0)
@@ -50,10 +52,107 @@
             )
         end
         TEM.populate_with_defaults!(connection)
+        for (column, value) in pairs(initial_state)
+            DBInterface.execute(
+                connection,
+                "UPDATE asset_milestone SET $column = ? WHERE asset = 'plant'",
+                [value],
+            )
+        end
         energy_problem = TEM.EnergyProblem(connection)
-        TEM.create_model!(energy_problem)
+        TEM.create_model!(
+            energy_problem;
+            rolling_horizon,
+            rolling_horizon_window_length = num_timesteps,
+        )
         return connection, energy_problem
     end
+end
+
+@testitem "UC initial-state coverage: rolling first-block logic and ramping" setup =
+    [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
+    _, energy_problem = create_ramping_problem(;
+        unit_commitment = "3var",
+        initial_units = 2.0,
+        capacity = 200.0,
+        min_operating_point = 0.25,
+        max_ramp_up = 0.1,
+        max_ramp_down = 0.2,
+        initial_state = (
+            initial_units_on = 1.0,
+            initial_units_on_duration = 1.0,
+            initial_units_off_duration = 1.0,
+            initial_output_flow = 100.0,
+        ),
+        rolling_horizon = true,
+    )
+    model = energy_problem.model
+    variables = energy_problem.variables
+    cons = energy_problem.constraints[:max_ramp_with_unit_commitment]
+    units_on = cons.expressions[:units_on]
+    flow_above_min = cons.expressions[:flow_above_min_operating_point]
+    initial_units_on = only(variables[:param_initial_units_on].container)
+    initial_flow = only(variables[:param_initial_flow_above_min_operating_point].container)
+    profile_name = only(
+        DuckDB.query(
+            energy_problem.db_connection,
+            "SELECT profile_name FROM assets_profiles WHERE asset = 'plant' AND profile_type = 'availability'",
+        ),
+    ).profile_name
+    availability =
+        energy_problem.profiles.rep_period[(profile_name, 2030, 1)].rolling_horizon_variables[1]
+
+    @test JuMP.parameter_value(initial_units_on) == 1.0
+    @test JuMP.parameter_value(initial_flow) == 50.0
+    @test isempty(model[:unit_commitment_terminal_condition])
+    @test _verify_constraint_using_id(
+        model,
+        :unit_commitment_logic,
+        1,
+        JuMP.@build_constraint(
+            variables[:units_on].container[1] - initial_units_on ==
+            variables[:start_up].container[1] - variables[:shut_down].container[1]
+        ),
+    )
+
+    for (name, expected) in (
+        (
+            :max_ramp_up_with_unit_commitment,
+            JuMP.@build_constraint(
+                flow_above_min[1] - initial_flow <= 20.0 * availability * units_on[1]
+            ),
+        ),
+        (
+            :max_ramp_down_with_unit_commitment,
+            JuMP.@build_constraint(
+                flow_above_min[1] - initial_flow >= -40.0 * availability * initial_units_on
+            ),
+        ),
+        (
+            :max_output_flow_during_start_up,
+            JuMP.@build_constraint(
+                flow_above_min[1] <= availability * (20.0 * units_on[1] + 130.0 * initial_units_on)
+            ),
+        ),
+        (
+            :max_output_flow_during_shut_down,
+            JuMP.@build_constraint(initial_flow <= 40.0 * initial_units_on + 110.0 * units_on[1]),
+        ),
+    )
+        observed = JuMP.constraint_object(model[name][1])
+        @test JuMP.moi_function(observed.func) ≈ JuMP.moi_function(expected.func)
+        @test _is_set_approx(observed.set, expected.set)
+    end
+
+    initial_value = TEM._unit_commitment_initial_value(
+        1.0,
+        variables[:param_initial_units_on].container,
+        1,
+        true,
+    )
+    @test JuMP.isequal_canonical(initial_value, JuMP.AffExpr(0.0, initial_units_on => 1.0))
+    JuMP.set_parameter_value(initial_units_on, 0.5)
+    @test JuMP.value(JuMP.parameter_value, initial_value) == 0.5
 end
 
 @testitem "Non-UC ramping scales with available units" setup = [CommonSetup, ConsRampingSetup] tags =
@@ -154,6 +253,83 @@ end
         2,
         expected_shut_down,
     )
+end
+
+@testitem "UC ramping in the first time block uses the initial state" setup =
+    [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
+    # The initial output flow above the minimum operating point is 170 - 0.75 * 200 * 1 = 20
+    _, energy_problem = create_ramping_problem(;
+        unit_commitment = "basic",
+        initial_units = 2.0,
+        capacity = 200.0,
+        min_operating_point = 0.75,
+        max_ramp_up = 0.1,
+        max_ramp_down = 0.1,
+        initial_state = (initial_units_on = 1.0, initial_output_flow = 170.0),
+    )
+    model = energy_problem.model
+    cons = energy_problem.constraints[:max_ramp_with_unit_commitment]
+    units_on = cons.expressions[:units_on]
+    flow_above_min = cons.expressions[:flow_above_min_operating_point]
+
+    expected_ramp_up = JuMP.@build_constraint(flow_above_min[1] - 20.0 <= 200.0 * 0.1 * units_on[1])
+    @test _verify_constraint_using_id(model, :max_ramp_up_with_unit_commitment, 1, expected_ramp_up)
+
+    expected_ramp_down = JuMP.@build_constraint(flow_above_min[1] - 20.0 >= -200.0 * 0.1 * 1.0)
+    @test _verify_constraint_using_id(
+        model,
+        :max_ramp_down_with_unit_commitment,
+        1,
+        expected_ramp_down,
+    )
+
+    expected_start_up =
+        JuMP.@build_constraint(flow_above_min[1] <= 200.0 * (0.1 * units_on[1] + 0.15 * 1.0))
+    @test _verify_constraint_using_id(model, :max_output_flow_during_start_up, 1, expected_start_up)
+
+    expected_shut_down = JuMP.@build_constraint(20.0 <= 200.0 * (0.1 * 1.0 + 0.15 * units_on[1]))
+    @test _verify_constraint_using_id(
+        model,
+        :max_output_flow_during_shut_down,
+        1,
+        expected_shut_down,
+    )
+
+    # The other time blocks are not affected by the initial state
+    expected_start_up = JuMP.@build_constraint(
+        flow_above_min[2] <= 200.0 * (0.1 * units_on[2] + 0.15 * units_on[1])
+    )
+    @test _verify_constraint_using_id(model, :max_output_flow_during_start_up, 2, expected_start_up)
+end
+
+@testitem "UC ramping in the first time block without initial output flow" setup =
+    [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
+    _, energy_problem = create_ramping_problem(;
+        unit_commitment = "basic",
+        initial_units = 2.0,
+        capacity = 200.0,
+        min_operating_point = 0.75,
+        max_ramp_up = 0.1,
+        max_ramp_down = 0.1,
+        initial_state = (initial_units_on = 1.0,),
+    )
+    model = energy_problem.model
+    cons = energy_problem.constraints[:max_ramp_with_unit_commitment]
+    units_on = cons.expressions[:units_on]
+    flow_above_min = cons.expressions[:flow_above_min_operating_point]
+
+    # Only the start-up limit can be defined with the initial units on
+    for cons_name in (
+        :max_ramp_up_with_unit_commitment,
+        :max_ramp_down_with_unit_commitment,
+        :max_output_flow_during_shut_down,
+    )
+        observed_cons = JuMP.constraint_object(model[cons_name][1])
+        @test isempty(JuMP.linear_terms(observed_cons.func))
+    end
+    expected_start_up =
+        JuMP.@build_constraint(flow_above_min[1] <= 200.0 * (0.1 * units_on[1] + 0.15 * 1.0))
+    @test _verify_constraint_using_id(model, :max_output_flow_during_start_up, 1, expected_start_up)
 end
 
 @testitem "Compact-vintage ramping uses available vintages" setup = [CommonSetup] tags =

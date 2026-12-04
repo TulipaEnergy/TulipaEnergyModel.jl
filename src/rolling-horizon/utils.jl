@@ -5,6 +5,10 @@
 Validation of the rolling horizon input:
 - opt_window_length ≥ move_forward
 - All storage assets must have initial_storage_level defined for all milestone_years
+- All 3var unit commitment assets must have initial_units_on, initial_units_on_duration, and
+  initial_units_off_duration defined for all milestone_years
+- All unit commitment assets with ramping must have initial_units_on and initial_output_flow defined
+  for all milestone_years
 - Only one representative period per milestone_year
 - Only 'uniform' partitions are allowed
 - Only partitions that exactly divide opt_window_length are allowed
@@ -28,6 +32,47 @@ function validate_rolling_horizon_input(connection, move_forward, opt_window_len
             ArgumentError(
                 "Rolling horizon requires initial_storage_level for storage assets: " *
                 join(missing_initial_storage_levels, ", "),
+            ),
+        )
+    end
+
+    # The unit commitment state at the beginning of each window is carried from the previous
+    # window, so the initial state of the first window must be defined
+    missing_unit_commitment_initial_state = [
+        "$(row.asset) ($(row.milestone_year))" for row in DuckDB.query(
+            connection,
+            "SELECT asset.asset, asset_milestone.milestone_year
+            FROM asset
+            LEFT JOIN asset_milestone USING (asset)
+            WHERE asset.type IN ('producer', 'conversion')
+                AND asset.unit_commitment != 'none'
+                AND (
+                    (
+                        asset.unit_commitment LIKE '3var%'
+                        AND (
+                            asset_milestone.initial_units_on IS NULL
+                            OR asset_milestone.initial_units_on_duration IS NULL
+                            OR asset_milestone.initial_units_off_duration IS NULL
+                        )
+                    )
+                    OR (
+                        asset.ramping
+                        AND (
+                            asset_milestone.initial_units_on IS NULL
+                            OR asset_milestone.initial_output_flow IS NULL
+                        )
+                    )
+                )
+            ORDER BY asset.asset, asset_milestone.milestone_year",
+        )
+    ]
+    if !isempty(missing_unit_commitment_initial_state)
+        throw(
+            ArgumentError(
+                "Rolling horizon requires initial_units_on, initial_units_on_duration, and " *
+                "initial_units_off_duration for 3var unit commitment assets, and initial_units_on " *
+                "and initial_output_flow for unit commitment assets with ramping: " *
+                join(missing_unit_commitment_initial_state, ", "),
             ),
         )
     end

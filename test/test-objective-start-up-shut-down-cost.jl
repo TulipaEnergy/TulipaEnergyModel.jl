@@ -71,11 +71,8 @@
                         """,
                     ),
                 ).weight_for_operation_discounts
-                expected_cost = if variable_row.time_block_start == 1
-                    0.0
-                else
-                    cost_value * scenario_weight * discount_factor
-                end
+                # All the commitment events are charged, including the ones in the first time block
+                expected_cost = cost_value * scenario_weight * discount_factor
 
                 @test JuMP.coefficient(scenario_cost, variable) ≈ expected_cost
                 @test JuMP.coefficient(energy_problem.model[objective_name], variable) ≈

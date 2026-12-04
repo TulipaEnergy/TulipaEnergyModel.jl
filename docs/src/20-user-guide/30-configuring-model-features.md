@@ -237,7 +237,7 @@ The unit commitment constraints are only applied to producer and conversion asse
 - `minimum_down_time`: Minimum time a unit must remain off after shut-down; applies to `3var`.
 - [optional] `maximum_up_time`: Maximum time a unit can remain on after start-up; applies to `3var`. It must be greater than or equal to `minimum_up_time`. Leave it empty to skip the maximum up time constraints for that asset.
 
-Transition costs are only applied to an asset that is a producer or conversion with `unit_commitment = '3var'`. Start-up and shut-down costs apply to changes in commitment between consecutive asset time blocks. Commitment is constant within each block, so shorter blocks are needed to represent more frequent starts and stops. The first block of each representative period has no previous commitment state and is not charged.
+Transition costs are only applied to an asset that is a producer or conversion with `unit_commitment = '3var'`. Start-up and shut-down costs apply to changes in commitment between consecutive asset time blocks. Commitment is constant within each block, so shorter blocks are needed to represent more frequent starts and stops. Transitions in the first block of each representative period are also charged, relative to the [initial state](@ref unit-commitment-initial-state-setup).
 
 !!! info "Minimum operating point constraints without unit commitment"
     Even when `unit_commitment = 'none'`, producer and conversion assets with `min_operating_point > 0` still receive a minimum output-flow constraint (for aggregated and compact profiles vintage methods). This is useful to represent must-run conditions without the full unit commitment formulation.
@@ -246,6 +246,25 @@ For more details on the constraints that apply when selecting this method, pleas
 
 !!! warning "Maximum up time with several units"
     For assets with several units (or with investments in units), this constraint applies to the total number of start-ups and units on, rather than tracking individual units. The single-unit convex-hull result concerns the isolated temporal commitment constraints; it does not guarantee a tight relaxation for the full model with dispatch, ramping, or investment decisions. See the [maximum up time constraint](@ref maximum-up-time-constraint) for the assumptions.
+
+### [Initial state of unit commitment](@id unit-commitment-initial-state-setup)
+
+The following optional columns of the `asset_milestone` table define the commitment state just before the first time block of each representative period:
+
+- `initial_units_on`: Number of units on (units). It must be an integer if `unit_commitment_integer = true` and, for non-investable assets, at most the initial units of the asset.
+- `initial_units_on_duration`: Time that the initially-on units have been on (h); applies to `3var`.
+- `initial_units_off_duration`: Time that the initially-off units have been off (h); applies to `3var`.
+- `initial_output_flow`: Total output flow of the asset (MW). It must be between `min_operating_point * capacity * initial_units_on` and `capacity * initial_units_on`; it is used by the ramping constraints in the first time block.
+
+The durations and `initial_output_flow` require `initial_units_on`, and all columns must be empty for assets with `unit_commitment = 'none'`.
+
+If `initial_units_on` is missing, the model uses a cyclic boundary condition, as for the [initial storage level](@ref initial-storage-level-setup): the last time block of the representative period supplies the previous commitment state, and the minimum/maximum up and down time windows wrap around to the end of the representative period. If it is defined, including as `0`:
+
+- The first-block transitions are computed from `initial_units_on`, and the last time block must have at least `initial_units_on` units on.
+- The initially-on units must stay on until they have been on for `minimum_up_time`, and the initially-off units must stay off until they have been off for `minimum_down_time`. For example, `initial_units_on = 2`, `initial_units_on_duration = 4`, and `minimum_up_time = 12` keep two units on for the first eight hours. A missing duration means that the corresponding minimum time is already satisfied. For the maximum up time, a missing `initial_units_on_duration` means that the initially-on units started in the first time block.
+- If `initial_output_flow` is defined, the ramping limits of the first time block are computed from it. Otherwise, only the start-up limit is added in the first time block.
+
+The same initial state applies to every representative period. In a rolling-horizon run, the input values initialize the first window, and each later window uses the solution of the previous windows, including the start-up and shut-down history. Therefore, the rolling horizon requires `initial_units_on`, `initial_units_on_duration`, and `initial_units_off_duration` for `3var` assets, and `initial_units_on` and `initial_output_flow` for assets with unit commitment and ramping. See the [initial and boundary conditions](@ref uc-initial-conditions) for the formulation.
 
 ## [Ramping constraints](@id ramping-setup)
 

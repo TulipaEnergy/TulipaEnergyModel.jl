@@ -834,6 +834,54 @@ end
     ]
 end
 
+@testitem "Check unit commitment initial state" setup = [CommonSetup] tags =
+    [:unit, :data_validation, :fast] begin
+    connection = DBInterface.connect(DuckDB.DB)
+    assets = ["A1", "A2", "A3", "A4", "A5", "A6", "A7"]
+    asset = DataFrame(
+        :asset => assets,
+        :unit_commitment => ["none", "basic", "3var", "3var", "3var", "3var", "3var"],
+        :unit_commitment_integer => [false, false, false, true, false, false, true],
+        :capacity => fill(100.0, 7),
+        :min_operating_point => fill(0.5, 7),
+    )
+    asset_milestone = DataFrame(
+        :asset => assets,
+        :milestone_year => fill(2030, 7),
+        :investable => fill(false, 7),
+        :initial_units_on => [1.0, 1.0, missing, 1.5, 3.0, 1.0, 1.0],
+        :initial_units_on_duration => [missing, 2.0, missing, missing, missing, missing, 2.0],
+        :initial_units_off_duration =>
+            [missing, missing, missing, missing, missing, missing, 0.0],
+        :initial_output_flow => [missing, missing, 60.0, missing, missing, 40.0, 60.0],
+    )
+    asset_both = DataFrame(
+        :asset => assets,
+        :milestone_year => fill(2030, 7),
+        :initial_units => [1.0, 1.0, 1.0, 2.0, 2.0, 1.0, 2.0],
+    )
+    DuckDB.register_data_frame(connection, asset, "asset")
+    DuckDB.register_data_frame(connection, asset_milestone, "asset_milestone")
+    DuckDB.register_data_frame(connection, asset_both, "asset_both")
+
+    error_messages = TEM._validate_unit_commitment_initial_state!(String[], connection)
+    @test error_messages == [
+        "Unexpected unit commitment initial state for asset 'A1' and milestone_year 2030 in 'asset_milestone'. The columns 'initial_units_on', 'initial_units_on_duration', 'initial_units_off_duration', and 'initial_output_flow' can only be used for assets with unit_commitment different from 'none'.",
+        "Unexpected 'initial_units_on_duration' or 'initial_units_off_duration' for asset 'A2' and milestone_year 2030 in 'asset_milestone'. These columns can only be used for assets with unit_commitment = '3var', but the asset has unit_commitment = 'basic'.",
+        "Missing 'initial_units_on' for asset 'A3' and milestone_year 2030 in 'asset_milestone'. The columns 'initial_units_on_duration', 'initial_units_off_duration', and 'initial_output_flow' require 'initial_units_on'.",
+        "Incorrect initial_units_on = 1.5 for asset 'A4' and milestone_year 2030 in 'asset_milestone'. The initial_units_on should be an integer because unit_commitment_integer = true.",
+        "Incorrect initial_units_on = 3.0 for asset 'A5' and milestone_year 2030 in 'asset_milestone'. The initial_units_on should be less than or equal to the initial units = 2.0 of the non-investable asset.",
+        "Incorrect initial_output_flow = 40.0 for asset 'A6' and milestone_year 2030 in 'asset_milestone'. The initial_output_flow should be between min_operating_point * capacity * initial_units_on = 50.0 and capacity * initial_units_on = 100.0.",
+    ]
+
+    # Investable assets can have more units on than the initial units
+    DuckDB.query(connection, "DROP VIEW asset_milestone")
+    asset_milestone.investable .= true
+    DuckDB.register_data_frame(connection, asset_milestone, "asset_milestone")
+    error_messages = TEM._validate_unit_commitment_initial_state!(String[], connection)
+    @test !any(occursin("'A5'", message) for message in error_messages)
+end
+
 @testitem "Check consistency between asset_commission and asset_both - using fake data" setup =
     [CommonSetup] tags = [:unit, :data_validation, :fast] begin
     connection = DBInterface.connect(DuckDB.DB)
