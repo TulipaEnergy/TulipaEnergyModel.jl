@@ -1,0 +1,7 @@
+asset,milestone_year,investable,peak_demand,storage_inflows,initial_storage_level,min_energy_timeframe_partition,max_energy_timeframe_partition,units_on_cost,min_available_units,max_available_units,initial_output_flow,initial_units_off_duration,initial_units_on,initial_units_on_duration
+wind,2030,true,0.0,0.0,0.0,,,,,,,,,
+ens,2050,false,0.0,0.0,0.0,,,,,,,,,
+demand,2030,false,1115.0,0.0,0.0,,,,,,,,,
+demand,2050,false,2000.0,0.0,0.0,,,,,,,,,
+ens,2030,false,0.0,0.0,0.0,,,,,,,,,
+wind,2050,true,0.0,0.0,0.0,,,,,,,,,
