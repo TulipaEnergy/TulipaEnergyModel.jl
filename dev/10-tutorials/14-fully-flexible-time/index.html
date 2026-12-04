@@ -69,7 +69,7 @@ energy_problem =
       - assets_investment_cost: 0.0
       - flows_fixed_cost: 0.0
       - flows_investment_cost: 0.0
-      - flows_operational_cost: 1.4718768475318378e8
+      - flows_operational_cost: 1.4718768475318408e8
       - shut_down_operational_cost: 0.0
       - start_up_operational_cost: 0.0
       - storage_assets_energy_fixed_cost: 0.0
@@ -102,7 +102,7 @@ plot(
     markersize=2,
     linetype=:steppost, # try: stepmid, steppost, or steppre
     xlims=(168 * 2, 168 * 3),
-)</code></pre><img src="2b69840f.svg" alt="Example block output"/><p>Explore the h2_balance duals in the results by displaying the first 5 rows of the table:</p><pre><code class="language-julia hljs">balance = TIO.get_table(connection, &quot;cons_balance_consumer&quot;)
+)</code></pre><img src="aaf9e775.svg" alt="Example block output"/><p>Explore the h2_balance duals in the results by displaying the first 5 rows of the table:</p><pre><code class="language-julia hljs">balance = TIO.get_table(connection, &quot;cons_balance_consumer&quot;)
 
 asset = &quot;h2_demand&quot;
 year = 2030
@@ -138,7 +138,7 @@ energy_problem =
       - assets_investment_cost: 0.0
       - flows_fixed_cost: 0.0
       - flows_investment_cost: 0.0
-      - flows_operational_cost: 1.4718768475318453e8
+      - flows_operational_cost: 1.47187684753185e8
       - shut_down_operational_cost: 0.0
       - start_up_operational_cost: 0.0
       - storage_assets_energy_fixed_cost: 0.0
@@ -176,7 +176,7 @@ hourly_energy_problem = TEM.run_scenario(conn_hourly; show_log = :none);</code><
       - assets_investment_cost: 0.0
       - flows_fixed_cost: 0.0
       - flows_investment_cost: 0.0
-      - flows_operational_cost: 1.4854146333461672e8
+      - flows_operational_cost: 1.4854146333461738e8
       - shut_down_operational_cost: 0.0
       - start_up_operational_cost: 0.0
       - storage_assets_energy_fixed_cost: 0.0
@@ -225,4 +225,4 @@ plot!(
     hourly_filtered_flow.time_block_start,
     hourly_filtered_flow.solution;
     label=string(from_asset, &quot; -&gt; &quot;, to_asset, &quot; (hourly)&quot;),
-)</code></pre><img src="49d4eba4.svg" alt="Example block output"/></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../13-assets/">« Gereralized Assets and Flows</a><a class="docs-footer-nextpage" href="../15-clustering-rep-periods/">Blended Representative Periods with Tulipa Clustering »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 3 December 2026 08:43">Thursday 3 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+)</code></pre><img src="d36cc310.svg" alt="Example block output"/></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../13-assets/">« Gereralized Assets and Flows</a><a class="docs-footer-nextpage" href="../15-clustering-rep-periods/">Blended Representative Periods with Tulipa Clustering »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Friday 4 December 2026 10:08">Friday 4 December 2026</span>. Using Julia version 1.13.4.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
