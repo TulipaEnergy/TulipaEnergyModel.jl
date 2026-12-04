@@ -360,3 +360,118 @@ end
     @test !any(isnothing.(dual_balance_consumer)) # None of then are nothing
     @test length(dual_balance_consumer) == expected_number_cons
 end
+
+@testsnippet RollingHorizonUnitCommitmentSetup begin
+    # The thermal asset becomes an integer 3var unit commitment asset that is initially on
+    function _rolling_horizon_unit_commitment_connection(; initial_state = true)
+        connection = DBInterface.connect(DuckDB.DB)
+        _read_csv_folder(connection, joinpath(INPUT_FOLDER, "Rolling Horizon"))
+        DuckDB.query(
+            connection,
+            """
+            UPDATE asset
+            SET unit_commitment = '3var',
+                unit_commitment_integer = true,
+                min_operating_point = 0.2,
+                minimum_up_time = 6,
+                minimum_down_time = 6
+            WHERE asset = 'thermal'
+            """,
+        )
+        if initial_state
+            DuckDB.query(
+                connection,
+                """
+                UPDATE asset_milestone
+                SET initial_units_on = 1,
+                    initial_units_on_duration = 2,
+                    initial_units_off_duration = 0
+                WHERE asset = 'thermal'
+                """,
+            )
+        end
+        return connection
+    end
+end
+
+@testitem "Rolling horizon requires an initial state for unit commitment" setup =
+    [CommonSetup, RollingHorizonUnitCommitmentSetup] tags = [:rolling_horizon, :unit, :fast] begin
+    connection = _rolling_horizon_unit_commitment_connection(; initial_state = false)
+
+    error = try
+        TEM.run_rolling_horizon(connection, 24, 48; show_log = :none)
+        nothing
+    catch exception
+        exception
+    end
+    @test error isa ArgumentError
+    @test occursin("thermal (2030)", sprint(showerror, error))
+end
+
+@testitem "Rolling horizon carries the unit commitment state between windows" setup =
+    [CommonSetup, RollingHorizonUnitCommitmentSetup] tags = [:rolling_horizon, :unit] begin
+    connection = _rolling_horizon_unit_commitment_connection()
+    horizon_length = TEM.get_single_element_from_query_and_ensure_its_only_one(
+        DuckDB.query(connection, "SELECT max(timestep) FROM profiles_rep_periods"),
+    )
+    energy_problem = TEM.run_scenario(connection; show_log = :none)
+    expected_objective = energy_problem.objective_value
+
+    # A single window is the same problem as the one without rolling horizon
+    TEM.run_rolling_horizon(connection, horizon_length, horizon_length; show_log = :none)
+    df_rolling_horizon_window = DataFrame(DuckDB.query(connection, "FROM rolling_horizon_window"))
+    @test df_rolling_horizon_window.objective_value[1] ≈ expected_objective
+
+    # The discrete variables fixed to compute the duals of a window must be released in the next one
+    move_forward = 24
+    energy_problem =
+        TEM.run_rolling_horizon(connection, move_forward, 2 * move_forward; show_log = :none)
+    @test energy_problem.solved
+    @test energy_problem.termination_status == JuMP.OPTIMAL
+
+    get_solution(table_name) = [
+        row.solution for row in DuckDB.query(
+            connection,
+            "SELECT solution FROM $table_name WHERE asset = 'thermal' ORDER BY time_block_start",
+        )
+    ]
+    units_on = get_solution("var_units_on")
+    start_up = get_solution("var_start_up")
+    shut_down = get_solution("var_shut_down")
+    @test length(units_on) == horizon_length
+
+    # The units that are initially on for 2 hours must stay on until the minimum up time of 6 hours
+    @test all(units_on[1:4] .≈ 1.0)
+
+    # The stitched solution satisfies the unit commitment logic and the minimum up and down times
+    previous_units_on = [1.0; units_on[1:(end-1)]]
+    @test units_on .- previous_units_on ≈ start_up .- shut_down atol = 1e-6
+    for t in 1:horizon_length
+        window = max(1, t-5):t
+        @test sum(start_up[window]) <= units_on[t] + 1e-6
+        @test sum(shut_down[window]) <= 1.0 - units_on[t] + 1e-6
+    end
+end
+
+@testitem "undo_fix_discrete_variables! releases the variables fixed to compute the duals" setup =
+    [CommonSetup, RollingHorizonUnitCommitmentSetup] tags = [:rolling_horizon, :unit, :fast] begin
+    connection = _rolling_horizon_unit_commitment_connection()
+    energy_problem = TEM.EnergyProblem(connection)
+    TEM.create_model!(energy_problem)
+    TEM.solve_model!(energy_problem)
+    model = energy_problem.model
+    units_on = energy_problem.variables[:units_on].container
+
+    TEM.compute_dual_variables!(model)
+    @test all(JuMP.is_fixed.(units_on))
+    @test !any(JuMP.is_integer.(units_on))
+    @test JuMP.has_duals(model)
+
+    TEM.undo_fix_discrete_variables!(model)
+    @test !any(JuMP.is_fixed.(units_on))
+    @test all(JuMP.is_integer.(units_on))
+    @test !haskey(model.ext, :undo_fix_discrete_variables)
+
+    # Calling it again without a fixing is a no-op
+    @test isnothing(TEM.undo_fix_discrete_variables!(model))
+end
