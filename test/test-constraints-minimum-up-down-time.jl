@@ -10,6 +10,8 @@
         minimum_down_time = 4,
         maximum_up_time = nothing,
         initial_state = (;),
+        initial_units = 1.0,
+        rolling_horizon = false,
     )
         # The maximum up time is optional, so it is only added when it is given.
         optional_asset_data = isnothing(maximum_up_time) ? (;) : (; maximum_up_time)
@@ -29,7 +31,7 @@
                 unit_commitment_integer = true,
                 minimum_up_time,
                 minimum_down_time,
-                initial_units = 1.0,
+                initial_units,
                 optional_asset_data...,
             )
             TB.attach_profile!(tulipa, name, :availability, 2050, ones(partitioned ? 7 : 9))
@@ -52,7 +54,11 @@
             DBInterface.execute(connection, "UPDATE asset_milestone SET $column = ?", [value])
         end
         energy_problem = TEM.EnergyProblem(connection)
-        TEM.create_model!(energy_problem)
+        TEM.create_model!(
+            energy_problem;
+            rolling_horizon,
+            rolling_horizon_window_length = partitioned ? 7 : 9,
+        )
 
         return energy_problem
     end
@@ -98,6 +104,69 @@
                    _get_cons_object(model, :minimum_down_time_compact_vintage_method),
                )
     end
+end
+
+@testitem "UC initial-state coverage: rolling maximum up and compact minimum down history" setup =
+    [CommonSetup, ConsMinUpDownTimeSetup] tags = [:unit, :validation, :fast] begin
+    energy_problem = create_minimum_up_down_time_problem(
+        1.0;
+        initial_units = 2.0,
+        maximum_up_time = 6,
+        initial_state = (
+            initial_units_on = 1.0,
+            initial_units_on_duration = 1.0,
+            initial_units_off_duration = 2.0,
+        ),
+        rolling_horizon = true,
+    )
+    connection = energy_problem.db_connection
+    variables = energy_problem.variables
+    units_on = variables[:units_on].container
+    start_up = variables[:start_up].container
+    shut_down = variables[:shut_down].container
+
+    function history_parameters(name)
+        container = variables[name].container
+        return Dict(
+            (row.asset, row.milestone_year, row.rep_period, row.lag) => container[row.id] for
+            row in DuckDB.query(
+                connection,
+                "SELECT id, asset, milestone_year, rep_period, lag FROM $name ORDER BY id",
+            )
+        )
+    end
+    start_up_history = history_parameters(:param_start_up_history)
+    shut_down_history = history_parameters(:param_shut_down_history)
+    asset_blocks = (("input_1", 1:9), ("input_2", 10:18), ("input_3", 19:27))
+    for (asset, _) in asset_blocks
+        @test [JuMP.parameter_value(start_up_history[(asset, 2050, 1, lag)]) for lag in 1:5] == [1.0, 0.0, 0.0, 0.0, 0.0]
+        @test [JuMP.parameter_value(shut_down_history[(asset, 2050, 1, lag)]) for lag in 1:3] == [0.0, 1.0, 0.0]
+    end
+
+    expected_up = [
+        JuMP.@build_constraint(
+            units_on[i] <=
+            sum(start_up[j] for j in max(first(block), i-5):i) + sum(
+                start_up_history[(asset, 2050, 1, lag)] for lag in 1:max(6-(i-first(block)+1), 0)
+            )
+        ) for (asset, block) in asset_blocks for i in block
+    ]
+    @test _is_constraint_equal(
+        expected_up,
+        _get_cons_object(energy_problem.model, :maximum_up_time),
+    )
+
+    expected_down = [
+        JuMP.@build_constraint(
+            sum(shut_down[j] for j in max(10, i-3):i) +
+            sum(shut_down_history[("input_2", 2050, 1, lag)] for lag in 1:max(4-(i-9), 0)) <=
+            2.0 - units_on[i]
+        ) for i in 10:18
+    ]
+    @test _is_constraint_equal(
+        expected_down,
+        _get_cons_object(energy_problem.model, :minimum_down_time_compact_vintage_method),
+    )
 end
 
 @testitem "Test 3var constraints with flexible resolutions" setup = [CommonSetup] tags =

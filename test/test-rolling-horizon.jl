@@ -362,21 +362,25 @@ end
 end
 
 @testsnippet RollingHorizonUnitCommitmentSetup begin
-    # The thermal asset becomes an integer 3var unit commitment asset that is initially on
-    function _rolling_horizon_unit_commitment_connection(; initial_state = true)
+    # The thermal asset becomes a 3var unit commitment asset that is initially on.
+    function _rolling_horizon_unit_commitment_connection(;
+        initial_state = true,
+        unit_commitment_integer = true,
+    )
         connection = DBInterface.connect(DuckDB.DB)
         _read_csv_folder(connection, joinpath(INPUT_FOLDER, "Rolling Horizon"))
-        DuckDB.query(
+        DBInterface.execute(
             connection,
             """
             UPDATE asset
             SET unit_commitment = '3var',
-                unit_commitment_integer = true,
+                unit_commitment_integer = ?,
                 min_operating_point = 0.2,
                 minimum_up_time = 6,
                 minimum_down_time = 6
             WHERE asset = 'thermal'
             """,
+            [unit_commitment_integer],
         )
         if initial_state
             DuckDB.query(
@@ -391,6 +395,93 @@ end
             )
         end
         return connection
+    end
+
+    function _solved_rolling_horizon_unit_commitment_problem(; unit_commitment_integer = true)
+        connection = _rolling_horizon_unit_commitment_connection(; unit_commitment_integer)
+        horizon_length = TEM.get_single_element_from_query_and_ensure_its_only_one(
+            DuckDB.query(connection, "SELECT max(timestep) FROM profiles_rep_periods"),
+        )
+        energy_problem = TEM.EnergyProblem(connection)
+        TEM.create_model!(
+            energy_problem;
+            rolling_horizon = true,
+            rolling_horizon_window_length = horizon_length,
+        )
+        TEM.update_rolling_horizon_profiles!(energy_problem.profiles, 1, horizon_length)
+        TEM.solve_model!(energy_problem)
+        JuMP.assert_is_solved_and_feasible(energy_problem.model)
+        TEM.save_solution!(energy_problem; compute_duals = false)
+        return energy_problem
+    end
+end
+
+@testitem "UC initial-state coverage: relaxed and integer units-on carry-over" setup =
+    [CommonSetup, RollingHorizonUnitCommitmentSetup] tags = [:rolling_horizon, :unit] begin
+    for (integer, cases) in
+        ((false, ((0.375, 0.375), (-1e-8, 0.0))), (true, ((1.0 - 1e-8, 1.0), (1e-8, 0.0))))
+        energy_problem =
+            _solved_rolling_horizon_unit_commitment_problem(; unit_commitment_integer = integer)
+        connection = energy_problem.db_connection
+        @test length(energy_problem.variables[:param_initial_units_on].container) == 1
+        # Controlled saved values isolate the carry-over transformation from solver tolerances.
+        for (solution, expected) in cases
+            DBInterface.execute(
+                connection,
+                """UPDATE var_units_on SET solution = ?
+                   WHERE asset = 'thermal' AND milestone_year = 2030
+                       AND rep_period = 1 AND time_block_end = 2""",
+                [solution],
+            )
+            @test TEM._get_new_initial_units_on(connection, 2) == [expected]
+        end
+    end
+end
+
+@testitem "UC initial-state coverage: retaining history across a short advance" setup =
+    [CommonSetup, RollingHorizonUnitCommitmentSetup] tags = [:rolling_horizon, :unit] begin
+    energy_problem =
+        _solved_rolling_horizon_unit_commitment_problem(; unit_commitment_integer = false)
+    connection = energy_problem.db_connection
+    new_histories = Dict{Symbol,Vector{Float64}}()
+    for (param_name, var_name, old_history, solution, expected) in (
+        (
+            :param_start_up_history,
+            "var_start_up",
+            [0.1, 0.2, 0.3, 0.4, 0.5],
+            [0.6, 0.7],
+            [0.7, 0.6, 0.1, 0.2, 0.3],
+        ),
+        (
+            :param_shut_down_history,
+            "var_shut_down",
+            [0.5, 0.4, 0.3, 0.2, 0.1],
+            [0.8, 0.9],
+            [0.9, 0.8, 0.5, 0.4, 0.3],
+        ),
+    )
+        param = energy_problem.variables[param_name]
+        rows = collect(DuckDB.query(connection, "SELECT id, lag FROM $param_name ORDER BY id"))
+        @test [row.lag for row in rows] == collect(1:5)
+        JuMP.set_parameter_value.(param.container, old_history)
+        for timestep in 1:2
+            DBInterface.execute(
+                connection,
+                """UPDATE $var_name SET solution = ?
+                   WHERE asset = 'thermal' AND milestone_year = 2030
+                       AND rep_period = 1 AND time_block_start = ?""",
+                [solution[timestep], timestep],
+            )
+        end
+        new_histories[param_name] =
+            TEM._get_new_unit_commitment_history(param, string(param_name), var_name, connection, 2)
+        @test new_histories[param_name] == expected
+        @test JuMP.parameter_value.(param.container) == old_history
+    end
+    for (name, new_values) in new_histories
+        param = energy_problem.variables[name]
+        JuMP.set_parameter_value.(param.container, new_values)
+        @test JuMP.parameter_value.(param.container) == new_values
     end
 end
 
