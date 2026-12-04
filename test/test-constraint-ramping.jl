@@ -11,6 +11,7 @@
         max_ramp_down = 0.5,
         num_timesteps = 3,
         partition = 1,
+        initial_state = (;),
     )
         tulipa = TB.TulipaData()
         TB.add_asset!(tulipa, "demand", :consumer; peak_demand = 1000.0)
@@ -50,6 +51,13 @@
             )
         end
         TEM.populate_with_defaults!(connection)
+        for (column, value) in pairs(initial_state)
+            DBInterface.execute(
+                connection,
+                "UPDATE asset_milestone SET $column = ? WHERE asset = 'plant'",
+                [value],
+            )
+        end
         energy_problem = TEM.EnergyProblem(connection)
         TEM.create_model!(energy_problem)
         return connection, energy_problem
@@ -154,6 +162,83 @@ end
         2,
         expected_shut_down,
     )
+end
+
+@testitem "UC ramping in the first time block uses the initial state" setup =
+    [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
+    # The initial output flow above the minimum operating point is 170 - 0.75 * 200 * 1 = 20
+    _, energy_problem = create_ramping_problem(;
+        unit_commitment = "basic",
+        initial_units = 2.0,
+        capacity = 200.0,
+        min_operating_point = 0.75,
+        max_ramp_up = 0.1,
+        max_ramp_down = 0.1,
+        initial_state = (initial_units_on = 1.0, initial_output_flow = 170.0),
+    )
+    model = energy_problem.model
+    cons = energy_problem.constraints[:max_ramp_with_unit_commitment]
+    units_on = cons.expressions[:units_on]
+    flow_above_min = cons.expressions[:flow_above_min_operating_point]
+
+    expected_ramp_up = JuMP.@build_constraint(flow_above_min[1] - 20.0 <= 200.0 * 0.1 * units_on[1])
+    @test _verify_constraint_using_id(model, :max_ramp_up_with_unit_commitment, 1, expected_ramp_up)
+
+    expected_ramp_down = JuMP.@build_constraint(flow_above_min[1] - 20.0 >= -200.0 * 0.1 * 1.0)
+    @test _verify_constraint_using_id(
+        model,
+        :max_ramp_down_with_unit_commitment,
+        1,
+        expected_ramp_down,
+    )
+
+    expected_start_up =
+        JuMP.@build_constraint(flow_above_min[1] <= 200.0 * (0.1 * units_on[1] + 0.15 * 1.0))
+    @test _verify_constraint_using_id(model, :max_output_flow_during_start_up, 1, expected_start_up)
+
+    expected_shut_down = JuMP.@build_constraint(20.0 <= 200.0 * (0.1 * 1.0 + 0.15 * units_on[1]))
+    @test _verify_constraint_using_id(
+        model,
+        :max_output_flow_during_shut_down,
+        1,
+        expected_shut_down,
+    )
+
+    # The other time blocks are not affected by the initial state
+    expected_start_up = JuMP.@build_constraint(
+        flow_above_min[2] <= 200.0 * (0.1 * units_on[2] + 0.15 * units_on[1])
+    )
+    @test _verify_constraint_using_id(model, :max_output_flow_during_start_up, 2, expected_start_up)
+end
+
+@testitem "UC ramping in the first time block without initial output flow" setup =
+    [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
+    _, energy_problem = create_ramping_problem(;
+        unit_commitment = "basic",
+        initial_units = 2.0,
+        capacity = 200.0,
+        min_operating_point = 0.75,
+        max_ramp_up = 0.1,
+        max_ramp_down = 0.1,
+        initial_state = (initial_units_on = 1.0,),
+    )
+    model = energy_problem.model
+    cons = energy_problem.constraints[:max_ramp_with_unit_commitment]
+    units_on = cons.expressions[:units_on]
+    flow_above_min = cons.expressions[:flow_above_min_operating_point]
+
+    # Only the start-up limit can be defined with the initial units on
+    for cons_name in (
+        :max_ramp_up_with_unit_commitment,
+        :max_ramp_down_with_unit_commitment,
+        :max_output_flow_during_shut_down,
+    )
+        observed_cons = JuMP.constraint_object(model[cons_name][1])
+        @test isempty(JuMP.linear_terms(observed_cons.func))
+    end
+    expected_start_up =
+        JuMP.@build_constraint(flow_above_min[1] <= 200.0 * (0.1 * units_on[1] + 0.15 * 1.0))
+    @test _verify_constraint_using_id(model, :max_output_flow_during_start_up, 1, expected_start_up)
 end
 
 @testitem "Compact-vintage ramping uses available vintages" setup = [CommonSetup] tags =

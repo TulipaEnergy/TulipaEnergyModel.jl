@@ -287,7 +287,8 @@ function create_model(
         variables,
         expressions,
         constraints,
-        profiles,
+        profiles;
+        rolling_horizon,
     )
 
     _log_detailed(show_log, "[$(timestamp())] Adding minimum output flow constraints")
@@ -328,7 +329,8 @@ function create_model(
         model,
         variables,
         expressions,
-        constraints,
+        constraints;
+        rolling_horizon,
     )
 
     _log_detailed(show_log, "[$(timestamp())] Adding scenario tail excess constraints")
@@ -346,7 +348,8 @@ function create_model(
         model,
         variables,
         expressions,
-        constraints,
+        constraints;
+        rolling_horizon,
     )
 
     _log_detailed(show_log, "[$(timestamp())] Adding maximum up time constraints")
@@ -355,7 +358,8 @@ function create_model(
         model,
         variables,
         expressions,
-        constraints,
+        constraints;
+        rolling_horizon,
     )
 
     _log_detailed(show_log, "[$(timestamp())] Adding minimum down time constraints")
@@ -364,7 +368,8 @@ function create_model(
         model,
         variables,
         expressions,
-        constraints,
+        constraints;
+        rolling_horizon,
     )
 
     if model_file_name != ""

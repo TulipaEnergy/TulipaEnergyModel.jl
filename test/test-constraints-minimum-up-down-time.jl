@@ -9,6 +9,7 @@
         minimum_up_time = 4,
         minimum_down_time = 4,
         maximum_up_time = nothing,
+        initial_state = (;),
     )
         # The maximum up time is optional, so it is only added when it is given.
         optional_asset_data = isnothing(maximum_up_time) ? (;) : (; maximum_up_time)
@@ -46,10 +47,56 @@
         DBInterface.execute(connection, "UPDATE rep_periods_data SET resolution = ?", [resolution])
 
         TEM.populate_with_defaults!(connection)
+        # The same initial state (columns of asset_milestone) is used for all the assets
+        for (column, value) in pairs(initial_state)
+            DBInterface.execute(connection, "UPDATE asset_milestone SET $column = ?", [value])
+        end
         energy_problem = TEM.EnergyProblem(connection)
         TEM.create_model!(energy_problem)
 
         return energy_problem
+    end
+
+    # Without an initial state, the window of `duration` blocks ending at block `i` wraps around
+    # to the end of the representative period (cyclic condition), whose blocks are `block`
+    function cyclic_window(block, i, duration)
+        return [first(block) + mod(j - first(block), length(block)) for j in (i-duration+1):i]
+    end
+
+    # Check the minimum up/down time constraints of the problem without partitions, where the
+    # blocks of the assets are 1:9 (input_1, aggregated), 10:18 (input_2, compact) and 19:27 (input_3, aggregated)
+    function _is_expected_up_down_time_constraints(
+        energy_problem,
+        up_window_blocks,
+        down_window_blocks = up_window_blocks,
+    )
+        model = energy_problem.model
+        var_units_on = energy_problem.variables[:units_on].container
+        var_start_up = energy_problem.variables[:start_up].container
+        var_shut_down = energy_problem.variables[:shut_down].container
+
+        expected_up_time = [
+            JuMP.@build_constraint(
+                sum(var_start_up[j] for j in cyclic_window(block, i, up_window_blocks)) <=
+                var_units_on[i]
+            ) for block in (1:9, 10:18, 19:27) for i in block
+        ]
+        down_time(blocks) = [
+            JuMP.@build_constraint(
+                sum(var_shut_down[j] for j in cyclic_window(block, i, down_window_blocks)) <=
+                1 - var_units_on[i]
+            ) for block in blocks for i in block
+        ]
+
+        return _is_constraint_equal(expected_up_time, _get_cons_object(model, :minimum_up_time)) &&
+               _is_constraint_equal(
+                   down_time((1:9, 19:27)),
+                   _get_cons_object(model, :minimum_down_time_aggregated_vintage_method),
+               ) &&
+               _is_constraint_equal(
+                   down_time((10:18,)),
+                   _get_cons_object(model, :minimum_down_time_compact_vintage_method),
+               )
     end
 end
 
@@ -201,53 +248,95 @@ end
     minimum_up_time = 2
     minimum_down_time = 4
     energy_problem = create_minimum_up_down_time_problem(1.0; minimum_up_time, minimum_down_time)
+    @test _is_expected_up_down_time_constraints(energy_problem, minimum_up_time, minimum_down_time)
+end
+
+@testitem "Test unit commitment constraints with initial units on" setup =
+    [CommonSetup, ConsMinUpDownTimeSetup] tags = [:unit, :validation, :fast] begin
+    # The unit has been on for 1 h before the first time step, so it must stay on during the
+    # first 4 - 1 = 3 time steps to complete the 4 h minimum up time
+    energy_problem = create_minimum_up_down_time_problem(
+        1.0;
+        initial_state = (initial_units_on = 1.0, initial_units_on_duration = 1.0),
+    )
     model = energy_problem.model
-    variables = energy_problem.variables
+    var_units_on = energy_problem.variables[:units_on].container
+    var_start_up = energy_problem.variables[:start_up].container
+    var_shut_down = energy_problem.variables[:shut_down].container
+    blocks = (1:9, 10:18, 19:27)
+    window(block, i) = max(first(block), i-3):i
 
-    var_units_on = variables[:units_on].container
-    var_start_up = variables[:start_up].container
-    var_shut_down = variables[:shut_down].container
+    # The first time block uses the initial units on instead of the last time block (no cyclic condition)
+    expected_logic = [
+        if i == first(block)
+            JuMP.@build_constraint(var_units_on[i] - 1.0 == var_start_up[i] - var_shut_down[i])
+        else
+            JuMP.@build_constraint(
+                var_units_on[i] - var_units_on[i-1] == var_start_up[i] - var_shut_down[i]
+            )
+        end for block in blocks for i in block
+    ]
+    @test _is_constraint_equal(expected_logic, _get_cons_object(model, :unit_commitment_logic))
 
-    function window_constraints(variable, units, blocks, duration)
-        return vcat(
-            [
-                [
-                    JuMP.@build_constraint(
-                        sum(variable[j] for j in max(first(block), i-duration+1):i) <= units[i]
-                    ) for i in block
-                ] for block in blocks
-            ]...,
-        )
-    end
-
-    expected_up_time =
-        [window_constraints(var_start_up, var_units_on, [1:9, 10:18, 19:27], minimum_up_time)...]
+    expected_up_time = [
+        JuMP.@build_constraint(
+            sum(var_start_up[j] for j in window(block, i)) + (i - first(block) < 3 ? 1.0 : 0.0) <= var_units_on[i]
+        ) for block in blocks for i in block
+    ]
     @test _is_constraint_equal(expected_up_time, _get_cons_object(model, :minimum_up_time))
 
-    function down_time_constraints(blocks)
-        return vcat(
-            [
-                [
-                    JuMP.@build_constraint(
-                        sum(var_shut_down[j] for j in max(first(block), i-minimum_down_time+1):i) <=
-                        1 - var_units_on[i]
-                    ) for i in block
-                ] for block in blocks
-            ]...,
-        )
-    end
-
-    expected_aggregated_down_time = [down_time_constraints([1:9, 19:27])...]
+    # Without initial_units_off_duration, the units off at the beginning are free to start up
+    expected_down_time = [
+        JuMP.@build_constraint(
+            sum(var_shut_down[j] for j in window(block, i)) <= 1 - var_units_on[i]
+        ) for block in (1:9, 19:27) for i in block
+    ]
     @test _is_constraint_equal(
-        expected_aggregated_down_time,
+        expected_down_time,
         _get_cons_object(model, :minimum_down_time_aggregated_vintage_method),
     )
 
-    expected_compact_down_time = [down_time_constraints([10:18])...]
+    # The units on at the end of the representative period are at least the initial units on
+    expected_terminal =
+        [JuMP.@build_constraint(var_units_on[last(block)] >= 1.0) for block in blocks]
     @test _is_constraint_equal(
-        expected_compact_down_time,
-        _get_cons_object(model, :minimum_down_time_compact_vintage_method),
+        expected_terminal,
+        JuMP.constraint_object.(model[:unit_commitment_terminal_condition]),
     )
+end
+
+@testitem "Test unit commitment constraints with initial units off" setup =
+    [CommonSetup, ConsMinUpDownTimeSetup] tags = [:unit, :validation, :fast] begin
+    # The unit shut down 2 h before the first time step, so it must stay off during the
+    # first 4 - 2 = 2 time steps to complete the 4 h minimum down time
+    energy_problem = create_minimum_up_down_time_problem(
+        1.0;
+        initial_state = (initial_units_on = 0.0, initial_units_off_duration = 2.0),
+    )
+    model = energy_problem.model
+    var_units_on = energy_problem.variables[:units_on].container
+    var_start_up = energy_problem.variables[:start_up].container
+    var_shut_down = energy_problem.variables[:shut_down].container
+    window(block, i) = max(first(block), i-3):i
+
+    expected_up_time = [
+        JuMP.@build_constraint(sum(var_start_up[j] for j in window(block, i)) <= var_units_on[i]) for block in (1:9, 10:18, 19:27) for i in block
+    ]
+    @test _is_constraint_equal(expected_up_time, _get_cons_object(model, :minimum_up_time))
+
+    expected_down_time = [
+        JuMP.@build_constraint(
+            sum(var_shut_down[j] for j in window(block, i)) <=
+            (i - first(block) < 2 ? 0.0 : 1.0) - var_units_on[i]
+        ) for block in (1:9, 19:27) for i in block
+    ]
+    @test _is_constraint_equal(
+        expected_down_time,
+        _get_cons_object(model, :minimum_down_time_aggregated_vintage_method),
+    )
+
+    # There is no terminal condition when the initial units on are zero
+    @test isempty(model[:unit_commitment_terminal_condition])
 end
 
 @testitem "Test minimum up/down time constraints" setup = [CommonSetup, ConsMinUpDownTimeSetup] tags =
@@ -292,434 +381,17 @@ end
 
 @testitem "Test minimum up/down time constraints with resolution 2.0" setup =
     [CommonSetup, ConsMinUpDownTimeSetup] tags = [:unit, :validation, :fast] begin
+    # The 4 h minimum up/down time covers ceil(4 / 2.0) = 2 blocks
     energy_problem = create_minimum_up_down_time_problem(2.0)
-    model = energy_problem.model
-    variables = energy_problem.variables
-
-    var_units_on = variables[:units_on].container
-    var_start_up = variables[:start_up].container
-    var_shut_down = variables[:shut_down].container
-
-    expected_cons = [
-        JuMP.@build_constraint(var_start_up[1] <= var_units_on[1]),
-        JuMP.@build_constraint(var_start_up[1] + var_start_up[2] <= var_units_on[2]),
-        JuMP.@build_constraint(var_start_up[2] + var_start_up[3] <= var_units_on[3]),
-        JuMP.@build_constraint(var_start_up[3] + var_start_up[4] <= var_units_on[4]),
-        JuMP.@build_constraint(var_start_up[4] + var_start_up[5] <= var_units_on[5]),
-        JuMP.@build_constraint(var_start_up[5] + var_start_up[6] <= var_units_on[6]),
-        JuMP.@build_constraint(var_start_up[6] + var_start_up[7] <= var_units_on[7]),
-        JuMP.@build_constraint(var_start_up[7] + var_start_up[8] <= var_units_on[8]),
-        JuMP.@build_constraint(var_start_up[8] + var_start_up[9] <= var_units_on[9]),
-        JuMP.@build_constraint(var_start_up[10] <= var_units_on[10]),
-        JuMP.@build_constraint(var_start_up[10] + var_start_up[11] <= var_units_on[11]),
-        JuMP.@build_constraint(var_start_up[11] + var_start_up[12] <= var_units_on[12]),
-        JuMP.@build_constraint(var_start_up[12] + var_start_up[13] <= var_units_on[13]),
-        JuMP.@build_constraint(var_start_up[13] + var_start_up[14] <= var_units_on[14]),
-        JuMP.@build_constraint(var_start_up[14] + var_start_up[15] <= var_units_on[15]),
-        JuMP.@build_constraint(var_start_up[15] + var_start_up[16] <= var_units_on[16]),
-        JuMP.@build_constraint(var_start_up[16] + var_start_up[17] <= var_units_on[17]),
-        JuMP.@build_constraint(var_start_up[17] + var_start_up[18] <= var_units_on[18]),
-        JuMP.@build_constraint(var_start_up[19] <= var_units_on[19]),
-        JuMP.@build_constraint(var_start_up[19] + var_start_up[20] <= var_units_on[20]),
-        JuMP.@build_constraint(var_start_up[20] + var_start_up[21] <= var_units_on[21]),
-        JuMP.@build_constraint(var_start_up[21] + var_start_up[22] <= var_units_on[22]),
-        JuMP.@build_constraint(var_start_up[22] + var_start_up[23] <= var_units_on[23]),
-        JuMP.@build_constraint(var_start_up[23] + var_start_up[24] <= var_units_on[24]),
-        JuMP.@build_constraint(var_start_up[24] + var_start_up[25] <= var_units_on[25]),
-        JuMP.@build_constraint(var_start_up[25] + var_start_up[26] <= var_units_on[26]),
-        JuMP.@build_constraint(var_start_up[26] + var_start_up[27] <= var_units_on[27]),
-    ]
-    observed_cons = _get_cons_object(model, :minimum_up_time)
-
-    @test _is_constraint_equal(expected_cons, observed_cons)
-
-    expected_cons = [
-        JuMP.@build_constraint(var_shut_down[1] <= 1 - var_units_on[1]),
-        JuMP.@build_constraint(var_shut_down[1] + var_shut_down[2] <= 1 - var_units_on[2]),
-        JuMP.@build_constraint(var_shut_down[2] + var_shut_down[3] <= 1 - var_units_on[3]),
-        JuMP.@build_constraint(var_shut_down[3] + var_shut_down[4] <= 1 - var_units_on[4]),
-        JuMP.@build_constraint(var_shut_down[4] + var_shut_down[5] <= 1 - var_units_on[5]),
-        JuMP.@build_constraint(var_shut_down[5] + var_shut_down[6] <= 1 - var_units_on[6]),
-        JuMP.@build_constraint(var_shut_down[6] + var_shut_down[7] <= 1 - var_units_on[7]),
-        JuMP.@build_constraint(var_shut_down[7] + var_shut_down[8] <= 1 - var_units_on[8]),
-        JuMP.@build_constraint(var_shut_down[8] + var_shut_down[9] <= 1 - var_units_on[9]),
-        JuMP.@build_constraint(var_shut_down[19] <= 1 - var_units_on[19]),
-        JuMP.@build_constraint(var_shut_down[19] + var_shut_down[20] <= 1 - var_units_on[20]),
-        JuMP.@build_constraint(var_shut_down[20] + var_shut_down[21] <= 1 - var_units_on[21]),
-        JuMP.@build_constraint(var_shut_down[21] + var_shut_down[22] <= 1 - var_units_on[22]),
-        JuMP.@build_constraint(var_shut_down[22] + var_shut_down[23] <= 1 - var_units_on[23]),
-        JuMP.@build_constraint(var_shut_down[23] + var_shut_down[24] <= 1 - var_units_on[24]),
-        JuMP.@build_constraint(var_shut_down[24] + var_shut_down[25] <= 1 - var_units_on[25]),
-        JuMP.@build_constraint(var_shut_down[25] + var_shut_down[26] <= 1 - var_units_on[26]),
-        JuMP.@build_constraint(var_shut_down[26] + var_shut_down[27] <= 1 - var_units_on[27]),
-    ]
-    observed_cons = _get_cons_object(model, :minimum_down_time_aggregated_vintage_method)
-
-    @test _is_constraint_equal(expected_cons, observed_cons)
-
-    expected_cons = [
-        JuMP.@build_constraint(var_shut_down[10] <= 1 - var_units_on[10]),
-        JuMP.@build_constraint(var_shut_down[10] + var_shut_down[11] <= 1 - var_units_on[11]),
-        JuMP.@build_constraint(var_shut_down[11] + var_shut_down[12] <= 1 - var_units_on[12]),
-        JuMP.@build_constraint(var_shut_down[12] + var_shut_down[13] <= 1 - var_units_on[13]),
-        JuMP.@build_constraint(var_shut_down[13] + var_shut_down[14] <= 1 - var_units_on[14]),
-        JuMP.@build_constraint(var_shut_down[14] + var_shut_down[15] <= 1 - var_units_on[15]),
-        JuMP.@build_constraint(var_shut_down[15] + var_shut_down[16] <= 1 - var_units_on[16]),
-        JuMP.@build_constraint(var_shut_down[16] + var_shut_down[17] <= 1 - var_units_on[17]),
-        JuMP.@build_constraint(var_shut_down[17] + var_shut_down[18] <= 1 - var_units_on[18]),
-    ]
-    observed_cons = _get_cons_object(model, :minimum_down_time_compact_vintage_method)
-
-    @test _is_constraint_equal(expected_cons, observed_cons)
+    @test _is_expected_up_down_time_constraints(energy_problem, 2)
 end
 
 @testitem "Test minimum up/down time constraints with resolution 0.5" setup =
     [CommonSetup, ConsMinUpDownTimeSetup] tags = [:unit, :validation, :fast] begin
+    # The 4 h minimum up/down time covers ceil(4 / 0.5) = 8 blocks
     energy_problem = create_minimum_up_down_time_problem(0.5)
-    model = energy_problem.model
-    variables = energy_problem.variables
-
-    var_units_on = variables[:units_on].container
-    var_start_up = variables[:start_up].container
-    var_shut_down = variables[:shut_down].container
-
-    expected_cons = [
-        JuMP.@build_constraint(var_start_up[1] <= var_units_on[1]),
-        JuMP.@build_constraint(var_start_up[1] + var_start_up[2] <= var_units_on[2]),
-        JuMP.@build_constraint(
-            var_start_up[1] + var_start_up[2] + var_start_up[3] <= var_units_on[3]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[1] + var_start_up[2] + var_start_up[3] + var_start_up[4] <=
-            var_units_on[4]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[1] +
-            var_start_up[2] +
-            var_start_up[3] +
-            var_start_up[4] +
-            var_start_up[5] <= var_units_on[5]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[1] +
-            var_start_up[2] +
-            var_start_up[3] +
-            var_start_up[4] +
-            var_start_up[5] +
-            var_start_up[6] <= var_units_on[6]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[1] +
-            var_start_up[2] +
-            var_start_up[3] +
-            var_start_up[4] +
-            var_start_up[5] +
-            var_start_up[6] +
-            var_start_up[7] <= var_units_on[7]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[1] +
-            var_start_up[2] +
-            var_start_up[3] +
-            var_start_up[4] +
-            var_start_up[5] +
-            var_start_up[6] +
-            var_start_up[7] +
-            var_start_up[8] <= var_units_on[8]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[2] +
-            var_start_up[3] +
-            var_start_up[4] +
-            var_start_up[5] +
-            var_start_up[6] +
-            var_start_up[7] +
-            var_start_up[8] +
-            var_start_up[9] <= var_units_on[9]
-        ),
-        JuMP.@build_constraint(var_start_up[10] <= var_units_on[10]),
-        JuMP.@build_constraint(var_start_up[10] + var_start_up[11] <= var_units_on[11]),
-        JuMP.@build_constraint(
-            var_start_up[10] + var_start_up[11] + var_start_up[12] <= var_units_on[12]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[10] + var_start_up[11] + var_start_up[12] + var_start_up[13] <=
-            var_units_on[13]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[10] +
-            var_start_up[11] +
-            var_start_up[12] +
-            var_start_up[13] +
-            var_start_up[14] <= var_units_on[14]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[10] +
-            var_start_up[11] +
-            var_start_up[12] +
-            var_start_up[13] +
-            var_start_up[14] +
-            var_start_up[15] <= var_units_on[15]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[10] +
-            var_start_up[11] +
-            var_start_up[12] +
-            var_start_up[13] +
-            var_start_up[14] +
-            var_start_up[15] +
-            var_start_up[16] <= var_units_on[16]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[10] +
-            var_start_up[11] +
-            var_start_up[12] +
-            var_start_up[13] +
-            var_start_up[14] +
-            var_start_up[15] +
-            var_start_up[16] +
-            var_start_up[17] <= var_units_on[17]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[11] +
-            var_start_up[12] +
-            var_start_up[13] +
-            var_start_up[14] +
-            var_start_up[15] +
-            var_start_up[16] +
-            var_start_up[17] +
-            var_start_up[18] <= var_units_on[18]
-        ),
-        JuMP.@build_constraint(var_start_up[19] <= var_units_on[19]),
-        JuMP.@build_constraint(var_start_up[19] + var_start_up[20] <= var_units_on[20]),
-        JuMP.@build_constraint(
-            var_start_up[19] + var_start_up[20] + var_start_up[21] <= var_units_on[21]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[19] + var_start_up[20] + var_start_up[21] + var_start_up[22] <=
-            var_units_on[22]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[19] +
-            var_start_up[20] +
-            var_start_up[21] +
-            var_start_up[22] +
-            var_start_up[23] <= var_units_on[23]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[19] +
-            var_start_up[20] +
-            var_start_up[21] +
-            var_start_up[22] +
-            var_start_up[23] +
-            var_start_up[24] <= var_units_on[24]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[19] +
-            var_start_up[20] +
-            var_start_up[21] +
-            var_start_up[22] +
-            var_start_up[23] +
-            var_start_up[24] +
-            var_start_up[25] <= var_units_on[25]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[19] +
-            var_start_up[20] +
-            var_start_up[21] +
-            var_start_up[22] +
-            var_start_up[23] +
-            var_start_up[24] +
-            var_start_up[25] +
-            var_start_up[26] <= var_units_on[26]
-        ),
-        JuMP.@build_constraint(
-            var_start_up[20] +
-            var_start_up[21] +
-            var_start_up[22] +
-            var_start_up[23] +
-            var_start_up[24] +
-            var_start_up[25] +
-            var_start_up[26] +
-            var_start_up[27] <= var_units_on[27]
-        ),
-    ]
-    observed_cons = _get_cons_object(model, :minimum_up_time)
-
-    @test _is_constraint_equal(expected_cons, observed_cons)
-
-    expected_cons = [
-        JuMP.@build_constraint(var_shut_down[1] <= 1 - var_units_on[1]),
-        JuMP.@build_constraint(var_shut_down[1] + var_shut_down[2] <= 1 - var_units_on[2]),
-        JuMP.@build_constraint(
-            var_shut_down[1] + var_shut_down[2] + var_shut_down[3] <= 1 - var_units_on[3]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[1] + var_shut_down[2] + var_shut_down[3] + var_shut_down[4] <=
-            1 - var_units_on[4]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[1] +
-            var_shut_down[2] +
-            var_shut_down[3] +
-            var_shut_down[4] +
-            var_shut_down[5] <= 1 - var_units_on[5]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[1] +
-            var_shut_down[2] +
-            var_shut_down[3] +
-            var_shut_down[4] +
-            var_shut_down[5] +
-            var_shut_down[6] <= 1 - var_units_on[6]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[1] +
-            var_shut_down[2] +
-            var_shut_down[3] +
-            var_shut_down[4] +
-            var_shut_down[5] +
-            var_shut_down[6] +
-            var_shut_down[7] <= 1 - var_units_on[7]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[1] +
-            var_shut_down[2] +
-            var_shut_down[3] +
-            var_shut_down[4] +
-            var_shut_down[5] +
-            var_shut_down[6] +
-            var_shut_down[7] +
-            var_shut_down[8] <= 1 - var_units_on[8]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[2] +
-            var_shut_down[3] +
-            var_shut_down[4] +
-            var_shut_down[5] +
-            var_shut_down[6] +
-            var_shut_down[7] +
-            var_shut_down[8] +
-            var_shut_down[9] <= 1 - var_units_on[9]
-        ),
-        JuMP.@build_constraint(var_shut_down[19] <= 1 - var_units_on[19]),
-        JuMP.@build_constraint(var_shut_down[19] + var_shut_down[20] <= 1 - var_units_on[20]),
-        JuMP.@build_constraint(
-            var_shut_down[19] + var_shut_down[20] + var_shut_down[21] <= 1 - var_units_on[21]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[19] + var_shut_down[20] + var_shut_down[21] + var_shut_down[22] <=
-            1 - var_units_on[22]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[19] +
-            var_shut_down[20] +
-            var_shut_down[21] +
-            var_shut_down[22] +
-            var_shut_down[23] <= 1 - var_units_on[23]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[19] +
-            var_shut_down[20] +
-            var_shut_down[21] +
-            var_shut_down[22] +
-            var_shut_down[23] +
-            var_shut_down[24] <= 1 - var_units_on[24]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[19] +
-            var_shut_down[20] +
-            var_shut_down[21] +
-            var_shut_down[22] +
-            var_shut_down[23] +
-            var_shut_down[24] +
-            var_shut_down[25] <= 1 - var_units_on[25]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[19] +
-            var_shut_down[20] +
-            var_shut_down[21] +
-            var_shut_down[22] +
-            var_shut_down[23] +
-            var_shut_down[24] +
-            var_shut_down[25] +
-            var_shut_down[26] <= 1 - var_units_on[26]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[20] +
-            var_shut_down[21] +
-            var_shut_down[22] +
-            var_shut_down[23] +
-            var_shut_down[24] +
-            var_shut_down[25] +
-            var_shut_down[26] +
-            var_shut_down[27] <= 1 - var_units_on[27]
-        ),
-    ]
-    observed_cons = _get_cons_object(model, :minimum_down_time_aggregated_vintage_method)
-
-    @test _is_constraint_equal(expected_cons, observed_cons)
-
-    expected_cons = [
-        JuMP.@build_constraint(var_shut_down[10] <= 1 - var_units_on[10]),
-        JuMP.@build_constraint(var_shut_down[10] + var_shut_down[11] <= 1 - var_units_on[11]),
-        JuMP.@build_constraint(
-            var_shut_down[10] + var_shut_down[11] + var_shut_down[12] <= 1 - var_units_on[12]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[10] + var_shut_down[11] + var_shut_down[12] + var_shut_down[13] <=
-            1 - var_units_on[13]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[10] +
-            var_shut_down[11] +
-            var_shut_down[12] +
-            var_shut_down[13] +
-            var_shut_down[14] <= 1 - var_units_on[14]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[10] +
-            var_shut_down[11] +
-            var_shut_down[12] +
-            var_shut_down[13] +
-            var_shut_down[14] +
-            var_shut_down[15] <= 1 - var_units_on[15]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[10] +
-            var_shut_down[11] +
-            var_shut_down[12] +
-            var_shut_down[13] +
-            var_shut_down[14] +
-            var_shut_down[15] +
-            var_shut_down[16] <= 1 - var_units_on[16]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[10] +
-            var_shut_down[11] +
-            var_shut_down[12] +
-            var_shut_down[13] +
-            var_shut_down[14] +
-            var_shut_down[15] +
-            var_shut_down[16] +
-            var_shut_down[17] <= 1 - var_units_on[17]
-        ),
-        JuMP.@build_constraint(
-            var_shut_down[11] +
-            var_shut_down[12] +
-            var_shut_down[13] +
-            var_shut_down[14] +
-            var_shut_down[15] +
-            var_shut_down[16] +
-            var_shut_down[17] +
-            var_shut_down[18] <= 1 - var_units_on[18]
-        ),
-    ]
-    observed_cons = _get_cons_object(model, :minimum_down_time_compact_vintage_method)
-
-    @test _is_constraint_equal(expected_cons, observed_cons)
+    @test _is_expected_up_down_time_constraints(energy_problem, 8)
 end
-
 @testitem "Test maximum up time constraints are not created without maximum_up_time" setup =
     [CommonSetup, ConsMinUpDownTimeSetup] tags = [:unit, :validation, :fast] begin
     energy_problem = create_minimum_up_down_time_problem(1.0)
@@ -767,7 +439,7 @@ end
         expected_cons = [
             JuMP.@build_constraint(
                 var_units_on[i] <=
-                sum(var_start_up[j] for j in max(first(block), i-window_blocks+1):i)
+                sum(var_start_up[j] for j in cyclic_window(block, i, window_blocks))
             ) for block in (1:9, 10:18, 19:27) for i in block
         ]
         @test _is_constraint_equal(
