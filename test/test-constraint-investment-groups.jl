@@ -292,15 +292,15 @@ end
 
     expr_available_asset_units_aggregated =
         ep.expressions[:available_asset_units_aggregated_vintage_method].expressions[:assets]
-    aggregated_ids = [
-        row.id for
+    aggregated_ids = Dict(
+        row.asset => row.id for
         row in ep.expressions[:available_asset_units_aggregated_vintage_method].indices if
         row.asset in ("aggregated_asset_1", "aggregated_asset_2") && row.milestone_year == 2050
-    ]
+    )
     observed_constraint = only(_get_cons_object(ep.model, :investment_group))
     expected_constraint = JuMP.@build_constraint(
-        sum(2.0 * expr_available_asset_units_aggregated[id] for id in aggregated_ids[1:1]) +
-        sum(3.0 * expr_available_asset_units_aggregated[id] for id in aggregated_ids[2:2]) <=
+        2.0 * expr_available_asset_units_aggregated[aggregated_ids["aggregated_asset_1"]] +
+        3.0 * expr_available_asset_units_aggregated[aggregated_ids["aggregated_asset_2"]] <=
         100.0
     )
     @test _is_constraint_equal(expected_constraint, observed_constraint)

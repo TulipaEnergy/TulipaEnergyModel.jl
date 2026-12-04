@@ -1271,7 +1271,7 @@ end
         connection,
         "CREATE OR REPLACE TABLE model_parameters AS
         SELECT * FROM (VALUES
-            (0.03, NULL, 100.0, 0.95, 0.1)
+            (0.03, CAST(NULL AS INTEGER), 100.0, 0.95, 0.1)
         ) AS t(discount_rate, discount_year, power_system_base, risk_aversion_confidence_level_alpha, risk_aversion_weight_lambda)",
     )
     error_messages = TEM._validate_model_parameters_discount_year!(String[], connection)

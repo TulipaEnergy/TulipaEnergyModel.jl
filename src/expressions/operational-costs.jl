@@ -318,7 +318,7 @@ function _query_flows_operational_cost_per_scenario_indices(
     arr_profile_name_agg = if has_commodity_price_profile
         "ARRAY_AGG(profile_name ORDER BY id) AS arr_profile_name,"
     else
-        "NULL AS arr_profile_name,"
+        "CAST(NULL AS VARCHAR[]) AS arr_profile_name,"
     end
     flows_profiles_query_left_join = if has_commodity_price_profile
         """

@@ -1054,7 +1054,7 @@ drop table if exists cons_unit_commitment_logic
 ;
 
 create table cons_unit_commitment_logic as
-select distinct
+select
     nextval('id') as id,
     sub.*
 from (
