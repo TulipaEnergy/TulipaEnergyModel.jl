@@ -509,9 +509,17 @@ create sequence id start 1
 drop table if exists cons_max_ramp_with_unit_commitment
 ;
 
+-- The ramping constraints use id - 1 as the previous time block of the same asset, so the ids
+-- must follow this order. nextval does not guarantee that when DuckDB runs the query in parallel.
 create table cons_max_ramp_with_unit_commitment as
 select
-    nextval('id') as id,
+    row_number() over (
+        order by
+            t_high.asset,
+            t_high.milestone_year,
+            t_high.rep_period,
+            t_high.time_block_start
+    ) as id,
     t_high.*
 from
     t_highest_assets_and_out_flows as t_high
@@ -531,9 +539,16 @@ create sequence id start 1
 drop table if exists cons_max_ramp_without_unit_commitment_aggregated_vintage_method
 ;
 
+-- See cons_max_ramp_with_unit_commitment: the ids must follow the time block order per asset
 create table cons_max_ramp_without_unit_commitment_aggregated_vintage_method as
 select
-    nextval('id') as id,
+    row_number() over (
+        order by
+            t_high.asset,
+            t_high.milestone_year,
+            t_high.rep_period,
+            t_high.time_block_start
+    ) as id,
     t_high.*
 from
     t_highest_out_flows as t_high
@@ -554,9 +569,16 @@ create sequence id start 1
 drop table if exists cons_max_ramp_without_unit_commitment_compact_vintage_method
 ;
 
+-- See cons_max_ramp_with_unit_commitment: the ids must follow the time block order per asset
 create table cons_max_ramp_without_unit_commitment_compact_vintage_method as
 select
-    nextval('id') as id,
+    row_number() over (
+        order by
+            t_high.asset,
+            t_high.milestone_year,
+            t_high.rep_period,
+            t_high.time_block_start
+    ) as id,
     t_high.*
 from
     t_highest_out_flows as t_high
