@@ -2,4 +2,4 @@ asset,initial_storage_level,milestone_year,peak_demand,investable,max_energy_tim
 solar,,2030,0.0,false,,,0.0,,,,,
 thermal,,2030,0.0,false,,,0.0,,,,,
 battery,0.0,2030,0.0,false,,,0.0,,,,,
-demand,,2030,100.0,false,,,0.0,,,,,
+demand,,2030,0.1,false,,,0.0,,,,,

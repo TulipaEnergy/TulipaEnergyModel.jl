@@ -307,7 +307,7 @@ plot(
     result_df.solution;
     label=string(from_asset, " -> ", to_asset),
     xlabel="Hour",
-    ylabel="[MWh]",
+    ylabel="[GWh]",
     marker=:circle,
     markersize=2,
     xlims=(1, 168),

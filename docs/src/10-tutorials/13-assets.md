@@ -72,7 +72,7 @@ plot(
     filtered_flow.solution;
     label=string(from_asset, " -> ", to_asset),
     xlabel="Hour",
-    ylabel="[MWh]",
+    ylabel="[GWh]",
 )
 ```
 

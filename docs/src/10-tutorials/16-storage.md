@@ -82,7 +82,7 @@ for (i, group) in enumerate(gdf)
         group=group.rep_period,
         title=string(unique(group.asset)),
         xlabel="Hour",
-        ylabel="[MWh]",
+        ylabel="[GWh]",
         xlims=(1, 24),
     )
 end
@@ -139,7 +139,7 @@ for (i, group) in enumerate(gdf)
         group.solution;
         title=string(unique(group.asset)),
         xlabel="Day",
-        ylabel="[MWh]"
+        ylabel="[GWh]"
     )
 end
 p
@@ -214,7 +214,7 @@ plot(
     label="hourly",
     title="Storage level for $asset_to_filter",
     xlabel="Hour",
-    ylabel="[MWh]",
+    ylabel="[GWh]",
     xlims=(1, 8760),
 )
 # adding the seasonal storage levels
@@ -271,7 +271,7 @@ p = plot(
     label = "hourly",
     title = "Storage level for $asset_to_filter",
     xlabel = "Hour",
-    ylabel = "[MWh]",
+    ylabel = "[GWh]",
     xlims = (1, 8760),
     legend = Symbol(:outer,:bottom),
     legend_column = -1,

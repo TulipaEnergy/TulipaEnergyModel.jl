@@ -389,7 +389,7 @@ Let's now take a look at the resulting constraints in the model.
 `max_ramp_up(gas)`: The first constraint considers the ramping up of output flows of the gas asset from the first hour to the second ($b_{k = 2:2}$ to $b_{k = 1:1}$). Note that since the $v^{\text{flow}}_{(\text{gas,ccgt}),b_k}$ is defined in in blocks of 2 hours, we only need to consider the difference of the $v^{\text{flow}}_{(\text{gas,ocgt}),b_k}$ variable in this constraint. However, the second constraint takes the difference between the output flows from $b_{k = 3:3}$ to $b_{k = 2:2}$. For this constraint, we need to consider the difference in both $v^{\text{flow}}_{(\text{gas,ocgt}),b_k}$ and $v^{\text{flow}}_{(\text{gas,ccgt}),b_k}$.
 
 !!! info
-    The duration parameter in the right hand side (RHS) of this constraint, $\text{RHS} = p^{\text{capacity}}_{\text{gas}} \cdot p^{\text{max ramp up}}_{\text{gas}} \cdot p^{\text{duration}}_{b_k}$, is defined by the flow duration with the `highest resolution`, i.e., one hour, which is the duration of the $v^{\text{flow}}_{(\text{gas,ocgt}),b_k}$. We need to multiply by duration since the ramp input values are given as rates, i.e., `p.u./h` or `p.u./min`, so the RHS in the constraint must be multiplied by the duration to match the flow units. So, using the data for this example we have: $\text{RHS} = 1800 \text{MW} \cdot 0.83 \text{p.u./h} \cdot 1 \text{h} = 1494 \text{MW}$
+    The duration parameter in the right hand side (RHS) of this constraint, $\text{RHS} = p^{\text{capacity}}_{\text{gas}} \cdot p^{\text{max ramp up}}_{\text{gas}} \cdot p^{\text{duration}}_{b_k}$, is defined by the flow duration with the `highest resolution`, i.e., one hour, which is the duration of the $v^{\text{flow}}_{(\text{gas,ocgt}),b_k}$. We need to multiply by duration since the ramp input values are given as rates, i.e., `p.u./h` or `p.u./min`, so the RHS in the constraint must be multiplied by the duration to match the flow units. So, using the data for this example we have: $\text{RHS} = 1.8 \text{GW} \cdot 0.83 \text{p.u./h} \cdot 1 \text{h} = 1.494 \text{GW}$
 
 ```math
 \begin{aligned}
@@ -419,7 +419,7 @@ Let's now take a look at the resulting constraints in the model. Because everyth
 \end{aligned}
 ```
 
-`min_output_flow(ocgt)`: The minimum operating point is 10 MW, so the asset must produce an output flow greater than this value when the unit is online.
+`min_output_flow(ocgt)`: The minimum operating point is 0.01 GW, so the asset must produce an output flow greater than this value when the unit is online.
 
 ```math
 \begin{aligned}
@@ -429,7 +429,7 @@ Let's now take a look at the resulting constraints in the model. Because everyth
 \end{aligned}
 ```
 
-`max_output_flow(ocgt)`: The capacity is 100 MW, so the asset must produce an output flow lower than this value when the unit is online.
+`max_output_flow(ocgt)`: The capacity is 0.1 GW, so the asset must produce an output flow lower than this value when the unit is online.
 
 ```math
 \begin{aligned}
@@ -457,7 +457,7 @@ Let's now take a look at the resulting constraints in the model.
 \end{aligned}
 ```
 
-`min_output_flow(smr)`: The minimum operating point is 150 MW, so the asset must produce an output flow greater than this value when the unit is online. Since the `units_on` variables are defined every 6h, the first six constraints show that the minimum operating point is multiplied by the variable in block `1:6`. The next six constraints are multiplied by the `units_on` in block `7:12`, and so on.
+`min_output_flow(smr)`: The minimum operating point is 0.15 GW, so the asset must produce an output flow greater than this value when the unit is online. Since the `units_on` variables are defined every 6h, the first six constraints show that the minimum operating point is multiplied by the variable in block `1:6`. The next six constraints are multiplied by the `units_on` in block `7:12`, and so on.
 
 ```math
 \begin{aligned}
@@ -470,7 +470,7 @@ Let's now take a look at the resulting constraints in the model.
 \end{aligned}
 ```
 
-`max_output_flow(smr)`: The capacity is 200 MW, so the asset must produce an output flow lower than this value when the unit is online. Similiar to the minimum operating point constraint, here the `units_on` for the timestep block `1:6` are used in the first six constraints, the `units_on` for the timestep block `7:12` are used in the next six constraints, and so on.
+`max_output_flow(smr)`: The capacity is 0.2 GW, so the asset must produce an output flow lower than this value when the unit is online. Similiar to the minimum operating point constraint, here the `units_on` for the timestep block `1:6` are used in the first six constraints, the `units_on` for the timestep block `7:12` are used in the next six constraints, and so on.
 
 ```math
 \begin{aligned}
@@ -483,7 +483,7 @@ Let's now take a look at the resulting constraints in the model.
 \end{aligned}
 ```
 
-`max_ramp_up(smr)`: The ramping capacity is 20MW, so the change in the output flow above the minimum operating point needs to be below that value when the asset is online. For constraints from `2:2` to `6:6`, the `units_on` variable is the same, i.e., `units_on` at timestep block `1:6`. The ramping constraint at timestep block `7:7` shows the `units_on` from the timestep block `1:6` and `7:12` since the change in the flow includes both variables. Note that if the `units_on` variable is zero in the timestep block `1:6`, then the ramping constraint at timestep block `7:7` allows the asset to go from zero flow to the minimum operating point plus the ramping capacity (i.e., 150 + 20 = 170).
+`max_ramp_up(smr)`: The ramping capacity is 0.02GW, so the change in the output flow above the minimum operating point needs to be below that value when the asset is online. For constraints from `2:2` to `6:6`, the `units_on` variable is the same, i.e., `units_on` at timestep block `1:6`. The ramping constraint at timestep block `7:7` shows the `units_on` from the timestep block `1:6` and `7:12` since the change in the flow includes both variables. Note that if the `units_on` variable is zero in the timestep block `1:6`, then the ramping constraint at timestep block `7:7` allows the asset to go from zero flow to the minimum operating point plus the ramping capacity (i.e., 0.15 + 0.02 = 0.17).
 
 ```math
 \begin{aligned}
@@ -511,7 +511,7 @@ The ramp-difference constraint is not sufficient by itself when several units ar
 ```
 
 !!! info "Start-Up and Shut-Down Output Limits in Clustered Unit Commitment"
-    For a hypothetical clustered asset (i.e., initial units greater than 1 or investment limit that allows to invest more than 1 unit) with the same per-unit parameters, suppose one unit is online in `1:6` and two units are online in `7:12`. The ramp-difference constraint alone permits $v^{\text{flow}}_{7:7} = 390$ MW after $v^{\text{flow}}_{6:6} = 200$ MW. The start-up output limit instead gives $v^{\text{flow}}_{7:7} \leq 170 \cdot 2 + 30 \cdot 1 = 370$ MW: the unit that remains online can produce up to 200 MW, while the newly started unit can produce up to 170 MW. The second inequality applies the same logic to a unit that shuts down.
+    For a hypothetical clustered asset (i.e., initial units greater than 1 or investment limit that allows to invest more than 1 unit) with the same per-unit parameters, suppose one unit is online in `1:6` and two units are online in `7:12`. The ramp-difference constraint alone permits $v^{\text{flow}}_{7:7} = 0.39$ GW after $v^{\text{flow}}_{6:6} = 0.2$ GW. The start-up output limit instead gives $v^{\text{flow}}_{7:7} \leq 0.17 \cdot 2 + 0.03 \cdot 1 = 0.37$ GW: the unit that remains online can produce up to 0.2 GW, while the newly started unit can produce up to 0.17 GW. The second inequality applies the same logic to a unit that shuts down.
 
 ### Unit Commitment and Ramping in Assets with Flexible Time Resolution that are NOT Multiples of Each Other
 
@@ -531,7 +531,7 @@ Let's now take a look at the resulting constraints in the model.
 \end{aligned}
 ```
 
-`min_output_flow(ccgt)`: The minimum operating point is 50 MW, so the asset must produce an output flow greater than this value when the unit is online. Here, we can see the impact of the constraints of having different temporal resolutions that are not multiples of each other. For instance, the constraint is defined for all the intersections, so `1:2`, `3:3`, `4:4`, `5:6`, etc., to ensure that the minimum operating point is correctly defined considering all the timestep blocks of the `flow` and the `units_on` variables.
+`min_output_flow(ccgt)`: The minimum operating point is 0.05 GW, so the asset must produce an output flow greater than this value when the unit is online. Here, we can see the impact of the constraints of having different temporal resolutions that are not multiples of each other. For instance, the constraint is defined for all the intersections, so `1:2`, `3:3`, `4:4`, `5:6`, etc., to ensure that the minimum operating point is correctly defined considering all the timestep blocks of the `flow` and the `units_on` variables.
 
 ```math
 \begin{aligned}
@@ -543,7 +543,7 @@ Let's now take a look at the resulting constraints in the model.
 \end{aligned}
 ```
 
-`max_output_flows(ccgt)`: The capacity is 200 MW, so the asset must produce an output flow lower than this value when the unit is online. The situation is similar as in the minimum operating point constraint, we have constraints for all the intersections of the resolutions to ensure the correct definition of the maximum capacity.
+`max_output_flows(ccgt)`: The capacity is 0.2 GW, so the asset must produce an output flow lower than this value when the unit is online. The situation is similar as in the minimum operating point constraint, we have constraints for all the intersections of the resolutions to ensure the correct definition of the maximum capacity.
 
 ```math
 \begin{aligned}
@@ -555,7 +555,7 @@ Let's now take a look at the resulting constraints in the model.
 \end{aligned}
 ```
 
-`max_ramp_up(ccgt)`: The ramp-up rate is $0.3$ p.u./h. For a 200 MW unit and a two-hour output-flow block, the duration-scaled allowance is $0.3 \cdot 200 \cdot 2 = 120$ MW. The change in output above the minimum operating point must remain below this value when the asset is online. When the time resolutions of the flow and `units_on` are not multiples of each other, we encounter some counterintuitive constraints. For example, consider the constraint at timestep block `4:4`. This constraint only involves `units_on` variables because the flow above the minimum operating point at timestep block `4:4` differs from the previous timestep block `3:3` only in terms of the `units_on` variables. As a result, the ramping-up constraint establishes a relationship between the `units_on` variable at `1:3` and `4:6`.
+`max_ramp_up(ccgt)`: The ramp-up rate is $0.3$ p.u./h. For a 0.2 GW unit and a two-hour output-flow block, the duration-scaled allowance is $0.3 \cdot 0.2 \cdot 2 = 0.12$ GW. The change in output above the minimum operating point must remain below this value when the asset is online. When the time resolutions of the flow and `units_on` are not multiples of each other, we encounter some counterintuitive constraints. For example, consider the constraint at timestep block `4:4`. This constraint only involves `units_on` variables because the flow above the minimum operating point at timestep block `4:4` differs from the previous timestep block `3:3` only in terms of the `units_on` variables. As a result, the ramping-up constraint establishes a relationship between the `units_on` variable at `1:3` and `4:6`.
 This means that if the unit is on at timestep `1:3`, then it must also be on at timestep `4:6`. However, this is redundant because there is already a flow variable defined for `3:4` that ensures this, thanks to the minimum operating point and maximum capacity constraints. Therefore, although this constraint is not incorrect, it is unnecessary due to the flexible time resolutions that are not multiples of each other.
 
 ```math
@@ -579,9 +579,9 @@ The start-up output bound uses the same duration-scaled allowance. The commitmen
 \end{aligned}
 ```
 
-At `5:6`, the current and previous intersections use the same `units_on` block, so the start-up output bound reduces to the ordinary maximum-output bound. The model applies the ramp rate to the minimum duration of the outgoing flow variables in the block. Thus, the coefficient remains 120 MW for the `3:3`, `4:4`, and `5:6` intersections because each refers to a two-hour flow variable. This convention treats each flow variable as the average power over its complete block; it does not replace the duration-scaled allowance with an average reachable-output calculation.
+At `5:6`, the current and previous intersections use the same `units_on` block, so the start-up output bound reduces to the ordinary maximum-output bound. The model applies the ramp rate to the minimum duration of the outgoing flow variables in the block. Thus, the coefficient remains 0.12 GW for the `3:3`, `4:4`, and `5:6` intersections because each refers to a two-hour flow variable. This convention treats each flow variable as the average power over its complete block; it does not replace the duration-scaled allowance with an average reachable-output calculation.
 
-Maximum ramp-down constraints and shut-down output bounds follow the same construction. Here, the two-hour ramp-down allowance is $0.4 \cdot 200 \cdot 2 = 160$ MW, which exceeds the 150 MW range above minimum output. The effective allowance is therefore capped at 150 MW, making the shut-down output bound equivalent to the ordinary maximum-output bound.
+Maximum ramp-down constraints and shut-down output bounds follow the same construction. Here, the two-hour ramp-down allowance is $0.4 \cdot 0.2 \cdot 2 = 0.16$ GW, which exceeds the 0.15 GW range above minimum output. The effective allowance is therefore capped at 0.15 GW, making the shut-down output bound equivalent to the ordinary maximum-output bound.
 
 !!! warning "Avoiding redundant constraints"
     The time resolutions of the unit commitment constraints do not have to be multiples of each other. However, using multiples of each other can help avoid extra redundant constraints, such as the `4:4` ramp-difference constraint shown above. That constraint is harmless and distinct from the start-up output bound at the same intersection, which provides the clustered-unit tightening.
@@ -806,9 +806,9 @@ assets = leftjoin(graph_assets, assets_data, on=:asset) # hide
 filtered_assets = assets[assets.type .== "storage", ["asset", "type", "capacity", "capacity_storage_energy", "use_inter_period_constraints", "inter_period_storage_level_bounds"]] # hide
 ```
 
-The `use_inter_period_constraints` parameter specifies whether a storage asset employs inter-period constraints. The `phs` has a capacity of 100 MW and a storage capacity of 4,800 MWh, corresponding to a 48-hour discharge duration, and utilizes `inter_period_only` bounds. The `flow_battery` has a capacity of 50 MW and 500 MWh of storage capacity, equating to a 10-hour discharge duration, and employs `inter_and_intra_rep_period` because it manages energy both within and across periods. This option applies conservative intra-representative-period envelopes on top of the inter-period storage bounds, enabling the mid-duration flow battery to use the inter-period storage-level formulation while maintaining intra-period chronological tracking. As a result, the 10-hour flow battery can transfer energy between periods while keeping storage levels within the specified bounds inside each period.
+The `use_inter_period_constraints` parameter specifies whether a storage asset employs inter-period constraints. The `phs` has a capacity of 0.1 GW and a storage capacity of 4.8 GWh, corresponding to a 48-hour discharge duration, and utilizes `inter_period_only` bounds. The `flow_battery` has a capacity of 0.05 GW and 0.5 GWh of storage capacity, equating to a 10-hour discharge duration, and employs `inter_and_intra_rep_period` because it manages energy both within and across periods. This option applies conservative intra-representative-period envelopes on top of the inter-period storage bounds, enabling the mid-duration flow battery to use the inter-period storage-level formulation while maintaining intra-period chronological tracking. As a result, the 10-hour flow battery can transfer energy between periods while keeping storage levels within the specified bounds inside each period.
 
-In contrast, the `battery` and the `caes` only use rep-period constraints with rep-period-storage level variables (i.e., $v^{\text{rep-period-storage}}_{\text{battery},k,b_k}$ and $v^{\text{rep-period-storage}}_{\text{caes},k,b_k}$), so they cannot shift energy between periods. In addition, both have 10 MW capacity with 20 MWh of storage capacity (i.e., 2-hour discharge duration). The `caes` also has an auxiliary output that is kept out of its storage balance to represent its CO2 emissions; see the [flow coefficients](@ref coefficient-for-storage-constraints) section of the user guide.
+In contrast, the `battery` and the `caes` only use rep-period constraints with rep-period-storage level variables (i.e., $v^{\text{rep-period-storage}}_{\text{battery},k,b_k}$ and $v^{\text{rep-period-storage}}_{\text{caes},k,b_k}$), so they cannot shift energy between periods. In addition, both have 0.01 GW capacity with 0.02 GWh of storage capacity (i.e., 2-hour discharge duration). The `caes` also has an auxiliary output that is kept out of its storage balance to represent its CO2 emissions; see the [flow coefficients](@ref coefficient-for-storage-constraints) section of the user guide.
 
 The `rep-periods-data` file has information on the representative periods in the example. We have three representative periods, each with 24 timesteps and hourly resolution, representing a day. The figure below shows the availability profile of the renewable energy sources in the example.
 
@@ -903,7 +903,7 @@ for (i, a) in enumerate(rep_period_assets) # hide
     plot!( # hide
         p[i]; # hide
         title = "Intra-storage level for the $a", # hide
-        ylabel = "[MWh]", # hide
+        ylabel = "[GWh]", # hide
         xticks = 1:24, # hide
         legend = :topleft, # hide
         legendtitle = "Representative period", # hide
@@ -926,7 +926,7 @@ plot!( # hide
     p; # hide
     title = "Inter-storage level", # hide
     xlabel = "Periods \$p\$ [days]", # hide
-    ylabel = "[MWh]", # hide
+    ylabel = "[GWh]", # hide
     xticks = 1:7, # hide
     legend = :topleft, # hide
 ) # hide

@@ -17,11 +17,11 @@ This case is based on the energy system from the [Basics tutorial](@ref basic-ex
 
 | Asset                 | Units | Capacity per unit | Minimum operating point | UC method |
 | --------------------- | ----: | ----------------: | ----------------------: | --------- |
-| `ccgt`                | 4     | 200 MW            | 40%                     | `3var`    |
-| `ocgt`                | 2     | 50 MW             | 20%                     | `3var`    |
+| `ccgt`                | 4     | 0.2 GW            | 40%                     | `3var`    |
+| `ocgt`                | 2     | 0.05 GW           | 20%                     | `3var`    |
 | `wind`, `solar`, `ens`| 1     |Existing capacities| 0%                      | `none`    |
 
-The `ccgt` and `ocgt` capacities are unchanged in aggregate: four 200 MW units provide 800 MW and two 50 MW units provide 100 MW. Their `units_on_cost` values represent the cost of keeping one unit online for one hour.
+The `ccgt` and `ocgt` capacities are unchanged in aggregate: four 0.2 GW units provide 0.8 GW and two 0.05 GW units provide 0.1 GW. Their `units_on_cost` values represent the cost of keeping one unit online for one hour.
 
 ```@example unit-commitment
 import TulipaIO as TIO
@@ -176,7 +176,7 @@ function plot_ccgt_dispatch_and_commitment(connection; show_commitment = true)
         ccgt_flow.solution;
         label = "ccgt output",
         xlabel = "Hour",
-        ylabel = "MW",
+        ylabel = "GW",
         xlims = (1, 168),
         legend = :topright,
     )

@@ -9,4 +9,4 @@ electrolizer,h2_demand,10,0.02,false,0
 smr_ccs,h2_demand,10,0.02,false,0
 wind_offshore,hub,10,0.02,false,0
 wind_offshore,electrolizer,10,0.02,false,0
-hub,e_demand,10,0.02,true,200
+hub,e_demand,10,0.02,true,0.2

@@ -39,12 +39,12 @@ The system has four assets:
 
 | Asset    | Type                  | Description                          |
 | -------- | --------------------- | ------------------------------------ |
-| `wind`   | Producer (investable) | Wind farm, 100 MW/unit, 0 €/MWh      |
-| `ocgt`   | Producer (existing)   | Gas turbine, 100 MW, 50 €/MWh        |
-| `demand` | Consumer              | Constant demand of 100 MW            |
-| `ens`    | Producer (existing)   | Energy not served, 200 MW, 500 €/MWh |
+| `wind`   | Producer (investable) | Wind farm, 0.1 GW/unit, 0 M€/GWh      |
+| `ocgt`   | Producer (existing)   | Gas turbine, 0.1 GW, 0.05 M€/GWh        |
+| `demand` | Consumer              | Constant demand of 0.1 GW            |
+| `ens`    | Producer (existing)   | Energy not served, 0.2 GW, 0.5 M€/GWh |
 
-Wind is the **only investable asset** with investment cost 100 €/MW. The optimizer decides how much wind capacity to build (up to 100 MW = 1 unit) before the scenarios are revealed.
+Wind is the **only investable asset** with investment cost 0.1 M€/GW. The optimizer decides how much wind capacity to build (up to 0.1 GW = 1 unit) before the scenarios are revealed.
 
 ![Energy system of the CVaR case study](../figs/cvar-case-study-network.png)
 
@@ -107,12 +107,12 @@ DataFrame(DuckDB.query(connection, """
 
 ```@example cvar
 energy_problem = TEM.run_scenario(connection; show_log = :none)
-println("Objective value: ", round(energy_problem.objective_value; digits=2), " €")
+println("Objective value: ", round(energy_problem.objective_value; digits=6), " M€")
 ```
 
 ### Investment Decision
 
-With $\lambda = 0.5$, the model builds the full 100 MW of wind:
+With $\lambda = 0.5$, the model builds the full 0.1 GW of wind:
 
 ```@example cvar
 DataFrame(DuckDB.query(connection, "SELECT asset, capacity, investment_max_limit, solution AS units_invested FROM var_assets_investment"))
@@ -120,7 +120,7 @@ DataFrame(DuckDB.query(connection, "SELECT asset, capacity, investment_max_limit
 
 ### Dispatch by Scenario
 
-In the good wind year (rep period 1 or scenario 1, wind covers 90 MW), the gas turbine only runs at 10 MW:
+In the good wind year (rep period 1 or scenario 1, wind covers 0.09 GW), the gas turbine only runs at 0.01 GW:
 
 ```@example cvar
 flow_df = DataFrame(DuckDB.query(connection, """
@@ -128,7 +128,7 @@ flow_df = DataFrame(DuckDB.query(connection, """
       from_asset AS asset,
       rep_period AS scenario,
       time_block_start AS timestep,
-      solution AS flow_MW
+      solution AS flow_GW
     FROM var_flow
     WHERE from_asset IN ('wind', 'ocgt', 'ens')
     ORDER BY scenario, asset, timestep
@@ -141,9 +141,9 @@ p = plot(layout = (1, length(scenarios)),
          size = (900, 350),
          legend = :right,
          xlim = (1, 3),
-         ylim = (0, 100),
+         ylim = (0, 0.1),
          xticks = 1:3,
-         yticks = 0:10:100,
+         yticks = 0:0.01:0.1,
 )
 for (i, s) in enumerate(scenarios)
     sdf = flow_df[flow_df.scenario .== s, :]
@@ -151,7 +151,7 @@ for (i, s) in enumerate(scenarios)
         adf = sdf[sdf.asset .== a, :]
         plot!(p[i],
               adf.timestep,
-              adf.flow_MW;
+              adf.flow_GW;
               label = string(a),
               lw = 2,
               marker = :xcross,
@@ -161,13 +161,13 @@ for (i, s) in enumerate(scenarios)
     plot!(p[i];
           title = "Scenario $(s)",
           xlabel = "timestep",
-          ylabel = "flow_MW"
+          ylabel = "flow_GW"
     )
 end
 p
 ```
 
-In the bad wind year (rep period 2 or scenario 2, wind covers only 10 MW), the gas turbine runs at 90 MW.
+In the bad wind year (rep period 2 or scenario 2, wind covers only 0.01 GW), the gas turbine runs at 0.09 GW.
 
 ### CVaR Decision Variables
 
@@ -178,7 +178,7 @@ When CVaR is active, the model creates two auxiliary variables:
 
 ```@example cvar
 mu_df = DataFrame(DuckDB.query(connection, "SELECT solution AS var_mu FROM var_value_at_risk_threshold_mu"))
-println("VaR threshold μ = ", mu_df.var_mu[1], " €")
+println("VaR threshold μ = ", mu_df.var_mu[1], " M€")
 ```
 
 ```@example cvar
@@ -190,11 +190,11 @@ DataFrame(DuckDB.query(connection, """
 """))
 ```
 
-The VaR threshold $v^\mu = 40{,}500$ € equals the total operating cost of the **bad wind year**, which considers the weight of the representative period in the objective function (OCGT at 3 x 90 MW for 3 h × 50 €/MWh = 40,500 €). The tail excess for both scenarios is zero because the bad year *is* the worst case at the 80 % confidence level, so $\text{CVaR}_{0.8} = v^\mu = 40{,}500$ €.
+The VaR threshold $v^\mu = 0.0405$ M€ equals the total operating cost of the **bad wind year**, which considers the weight of the representative period in the objective function (OCGT at 3 x 0.09 GW for 3 h × 0.05 M€/GWh = 0.0405 M€). The tail excess for both scenarios is zero because the bad year *is* the worst case at the 80 % confidence level, so $\text{CVaR}_{0.8} = v^\mu = 0.0405$ M€.
 
 The full objective is:
 
-$$f = 10{,}000 + (1 - 0.5) \times (0.6 \times 4{,}500 + 0.4 \times 40{,}500) + 0.5 \times 40{,}500 = 39{,}700 \text{ €}$$
+$$f = 0.01 + (1 - 0.5) \times (0.6 \times 0.0045 + 0.4 \times 0.0405) + 0.5 \times 0.0405 = 0.0397 \text{ M€}$$
 
 ## Sensitivity to Risk Aversion (λ = 0 and λ = 1)
 
@@ -208,12 +208,12 @@ TIO.read_csv_folder(conn0, input_dir)
 TEM.populate_with_defaults!(conn0)
 DuckDB.query(conn0, "UPDATE model_parameters SET risk_aversion_weight_lambda = 0.0")
 ep0 = TEM.run_scenario(conn0; show_log = :none)
-println("λ=0 objective: ", round(ep0.objective_value; digits=2), " €")
+println("λ=0 objective: ", round(ep0.objective_value; digits=6), " M€")
 inv0 = DataFrame(DuckDB.query(conn0, "SELECT solution AS units_invested FROM var_assets_investment"))
 println("Wind units invested: ", inv0.units_invested[1])
 ```
 
-The risk-neutral model still invests fully in wind because the expected operational cost savings (18,900 €/unit) exceed the investment cost (10,000 €/unit).
+The risk-neutral model still invests fully in wind because the expected operational cost savings (0.0189 M€/unit) exceed the investment cost (0.01 M€/unit).
 
 ### Fully Risk-Averse (λ = 1)
 
@@ -225,7 +225,7 @@ TIO.read_csv_folder(conn1, input_dir)
 TEM.populate_with_defaults!(conn1)
 DuckDB.query(conn1, "UPDATE model_parameters SET risk_aversion_weight_lambda = 1.0")
 ep1 = TEM.run_scenario(conn1; show_log = :none)
-println("λ=1 objective: ", round(ep1.objective_value; digits=2), " €")
+println("λ=1 objective: ", round(ep1.objective_value; digits=6), " M€")
 inv1 = DataFrame(DuckDB.query(conn1, "SELECT solution AS units_invested FROM var_assets_investment"))
 println("Wind units invested: ", inv1.units_invested[1])
 ```
@@ -238,29 +238,29 @@ With no wind (0 units):
 
 | Scenario       | Total operational cost                 |
 | -------------- | -------------------------------------- |
-| Good wind year | 3 x 100 MW × 3 h × 50 €/MWh = 45,000 € |
-| Bad wind year  |`3 x 100 MW × 3 h × 50 €/MWh = 45,000 € |
+| Good wind year | 3 x 0.1 GW × 3 h × 0.05 M€/GWh = 0.045 M€ |
+| Bad wind year  |`3 x 0.1 GW × 3 h × 0.05 M€/GWh = 0.045 M€ |
 
-Both scenarios have identical cost = 45,000 €, so CVaR = 45,000 €.
+Both scenarios have identical cost = 0.045 M€, so CVaR = 0.045 M€.
 
-With 1 unit of wind (100 MW):
+With 1 unit of wind (0.1 GW):
 
 | Scenario       | Total operational cost                |
 | -------------- | ------------------------------------- |
-| Good wind year | 3 x 10 MW × 3 h × 50 €/MWh =  4,500 € |
-| Bad wind year  | 3 x 90 MW × 3 h × 50 €/MWh = 40,500 € |
+| Good wind year | 3 x 0.01 GW × 3 h × 0.05 M€/GWh = 0.0045 M€ |
+| Bad wind year  | 3 x 0.09 GW × 3 h × 0.05 M€/GWh = 0.0405 M€ |
 
-CVaR$_{0.8}$ = 40,500 € (the 80th-percentile worst case is the bad scenario).
+CVaR$_{0.8}$ = 0.0405 M€ (the 80th-percentile worst case is the bad scenario).
 
-**But! Forcing to invest in wind in a fully risk-averse model worsens the total cost** because the investment (+ 10,000 €) is a sunk cost that increases the bad-year expenditure without providing sufficient operational savings. From CVaR's perspective, wind investment is undesirable in this case.
+**But! Forcing to invest in wind in a fully risk-averse model worsens the total cost** because the investment (+ 0.01 M€) is a sunk cost that increases the bad-year expenditure without providing sufficient operational savings. From CVaR's perspective, wind investment is undesirable in this case.
 
 ### Results Summary
 
 | $\lambda$               | Wind invested | Objective | E[cost]  | CVaR$_{0.8}$ |
 | ----------------------- | ------------- | --------- | -------- | ------------ |
-| 0.0 (risk-neutral)      | 1 unit        | 28,900 €  | 18,900 € | -            |
-| 0.5 (balanced)          | 1 unit        | 39,700 €  | 18,900 € | 40,500 €     |
-| 1.0 (fully risk-averse) | 0 units       | 45,000 €  | -        | 45,000 €     |
+| 0.0 (risk-neutral)      | 1 unit        | 0.0289 M€ | 0.0189 M€ | -            |
+| 0.5 (balanced)          | 1 unit        | 0.0397 M€ | 0.0189 M€ | 0.0405 M€     |
+| 1.0 (fully risk-averse) | 0 units       | 0.045 M€  | -         | 0.045 M€      |
 
 The transition from "invest" to "don't invest" occurs at $\lambda^* \approx 0.745$. For $\lambda < \lambda^*$ the expected savings dominate; for $\lambda > \lambda^*$ CVaR reduction dominates.
 
