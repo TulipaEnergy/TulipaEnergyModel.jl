@@ -64,7 +64,7 @@ end
     @test mp.discount_year == 2030
     # all the other parameters should be filled with default values
     @test mp.discount_rate == 0.0
-    @test mp.power_system_base == 100.0
+    @test mp.power_system_base == 0.1
     @test mp.risk_aversion_confidence_level_alpha == 0.95
     @test mp.risk_aversion_weight_lambda == 0.0
 end
@@ -89,7 +89,7 @@ end
     @test mp.discount_year == 2030
     # all the other parameters should be filled with default values
     @test mp.discount_rate == 0.0
-    @test mp.power_system_base == 100.0
+    @test mp.power_system_base == 0.1
     @test mp.risk_aversion_confidence_level_alpha == 0.95
     @test mp.risk_aversion_weight_lambda == 0.0
 end
@@ -202,7 +202,7 @@ end
     @test mp.discount_rate == 0.03
     # discount_year should be the value given in the table, since it's not missing
     @test mp.discount_year == 2030
-    @test mp.power_system_base == 100
+    @test mp.power_system_base == 0.1
     @test mp.risk_aversion_confidence_level_alpha == 0.95
     @test mp.risk_aversion_weight_lambda == 0.0
 end
@@ -229,7 +229,7 @@ end
 
     @test mp.discount_rate == 0.0
     @test mp.discount_year == 2030
-    @test mp.power_system_base == 100.0
+    @test mp.power_system_base == 0.1
     @test mp.risk_aversion_confidence_level_alpha == 0.95
     @test mp.risk_aversion_weight_lambda == 0.0
 end

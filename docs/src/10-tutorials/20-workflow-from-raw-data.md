@@ -496,8 +496,8 @@ plot(
     filtered_asset.dual_balance_consumer;
     #label=string(from_asset, " -> ", to_asset),
     xlabel="Hour",
-    ylabel="[Euro/MWh]",
-    ylims=(0,200),
+    ylabel="[MEuro/GWh]",
+    ylims=(0,0.2),
     xlims=(0, 768),
     dpi=600,
 )
@@ -692,8 +692,8 @@ plot(
     filtered_nostorage.time_block_start, filtered_nostorage.dual_balance_consumer,
     label="No Storage",
     xlabel="Hour",
-    ylabel="[Euro/MWh]",
-    ylims=(0,200),
+    ylabel="[MEuro/GWh]",
+    ylims=(0,0.2),
     xlims=(0, 768),
     dpi=600
 )
@@ -731,7 +731,7 @@ plot(
     seriestype = :steppost,
     label      = "No Storage",
     xlabel     = "Hour (ranked)",
-    ylabel     = "Price (euro/MWh)",
+    ylabel     = "Price (Meuro/GWh)",
     xlims      = (0, 8760),
     dpi        = 600,
     legend     = :right
@@ -755,7 +755,7 @@ Feel free to further tweak the input data and observe what happens to the system
 
 DBInterface.execute(connection, """
     UPDATE asset
-    SET capacity = 10000.0
+    SET capacity = 10.0
     WHERE asset = 'ccgt_ccs'
 """)
 

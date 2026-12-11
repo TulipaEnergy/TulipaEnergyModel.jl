@@ -5,14 +5,14 @@ EnergyProblem:
     - Number of structural constraints: 432
   - Model solved!
     - Termination status: OPTIMAL
-    - Objective value: 278067.19298455375
+    - Objective value: 0.27806719298455375
     - Objective breakdown:
       - assets_fixed_cost_aggregated_vintage_method: 0.0
       - assets_fixed_cost_compact_vintage_method: 0.0
-      - assets_investment_cost: 185324.99999999942
+      - assets_investment_cost: 0.18532499999999942
       - flows_fixed_cost: 0.0
       - flows_investment_cost: 0.0
-      - flows_operational_cost: 92742.1929845544
+      - flows_operational_cost: 0.0927421929845544
       - shut_down_operational_cost: 0.0
       - start_up_operational_cost: 0.0
       - storage_assets_energy_fixed_cost: 0.0

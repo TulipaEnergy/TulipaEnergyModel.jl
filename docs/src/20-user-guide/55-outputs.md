@@ -17,7 +17,7 @@ There are two types of outputs:
 1. **Duals:** All tables/files starting with `cons_` show the dual value in the optimal solution for each constraint, with leading columns specifying the indices of each `dual` value. Remember that the dual represents *the incremental change in the optimal solution per unit increase in the right-hand-side (bound) of the constraint* - which in a minimal cost optimisation corresponds to an increase in cost.
 
 !!! note "Units"
-    TulipaEnergyModel is inherently unitless, meaning the units are directly taken from the input data. For example, if all costs are given in thousands of euros, then the objective function is also in thousands of euros. So a "change in the objective function" would mean a €1k increase/decrease.
+    TulipaEnergyModel is inherently unitless, meaning the units are directly taken from the input data. For example, if all costs are given in millions of euros, then the objective function is also in millions of euros. So a "change in the objective function" would mean a €1M increase/decrease.
 
 Each output table has three types of columns:
 
