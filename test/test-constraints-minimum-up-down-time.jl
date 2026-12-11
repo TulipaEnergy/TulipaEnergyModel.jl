@@ -867,20 +867,20 @@ end
         return longest
     end
 
-    baseline_objective = 302419.52581
+    baseline_objective = 0.30241952581
 
     energy_problem, ocgt_units_on = solve_uc_ramping(nothing)
     @test energy_problem.termination_status == JuMP.OPTIMAL
-    @test energy_problem.objective_value ≈ baseline_objective atol = 1e-5
+    @test energy_problem.objective_value ≈ baseline_objective atol = 1e-11
     @test longest_on_run(ocgt_units_on) == 3
 
     energy_problem, ocgt_units_on = solve_uc_ramping(2)
     @test energy_problem.termination_status == JuMP.OPTIMAL
-    @test energy_problem.objective_value ≈ 302847.52306 atol = 1e-5
+    @test energy_problem.objective_value ≈ 0.30284752306 atol = 1e-11
     @test longest_on_run(ocgt_units_on) == 2
 
     # A maximum up time longer than the horizon does not change the optimal cost.
     energy_problem, _ = solve_uc_ramping(1000)
     @test energy_problem.termination_status == JuMP.OPTIMAL
-    @test energy_problem.objective_value ≈ baseline_objective atol = 1e-5
+    @test energy_problem.objective_value ≈ baseline_objective atol = 1e-11
 end

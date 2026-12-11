@@ -68,26 +68,26 @@ Section [Storage Modeling](@ref storage-modeling) explains the main concepts for
 
 ### [The energy storage investment method](@id storage-investment-setup)
 
-Energy storage assets have a unique characteristic wherein the investment is based not solely on the capacity to charge and discharge, but also on the capacity storage energy. Some storage asset types have a fixed duration for a given capacity, which means that there is a predefined ratio between energy and power. For instance, a battery of 10MW/unit and 4h duration implies that the capacity storage energy is 40MWh. Conversely, other storage asset types do not have a fixed ratio between the investment of capacity and storage capacity. Therefore, the capacity storage energy can be optimized independently of the capacity investment, such as hydrogen storage in salt caverns. This behavior is controlled by `storage_method_energy`:
+Energy storage assets have a unique characteristic wherein the investment is based not solely on the capacity to charge and discharge, but also on the capacity storage energy. Some storage asset types have a fixed duration for a given capacity, which means that there is a predefined ratio between energy and power. For instance, a battery of 10GW/unit and 4h duration implies that the capacity storage energy is 40GWh. Conversely, other storage asset types do not have a fixed ratio between the investment of capacity and storage capacity. Therefore, the capacity storage energy can be optimized independently of the capacity investment, such as hydrogen storage in salt caverns. This behavior is controlled by `storage_method_energy`:
 
 - `none`: Do not create storage-energy investment/decommission variables. The storage-energy capacity only comes from `capacity_storage_energy` and existing `initial_storage_units`.
 - `optimize_storage_capacity`: Create storage-energy investment/decommission variables and optimize them independently. In this mode, it is necessary to define:
 
-  - `investment_cost_storage_energy`: To establish the cost of investing in the storage capacity (e.g., kEUR/MWh/unit).
-  - `fixed_cost_storage_energy`: To establish the fixed cost of energy storage capacity (e.g., kEUR/MWh/unit).
-  - `investment_min_limit_storage_energy`: To define the minimum capacity-storage-energy investment (e.g., MWh). It defaults to `0.0`.
-  - `investment_max_limit_storage_energy`: To define the maximum capacity-storage-energy investment (e.g., MWh). `Missing` values mean that there is no upper limit.
+  - `investment_cost_storage_energy`: To establish the cost of investing in the storage capacity (e.g., MEUR/GWh/unit).
+  - `fixed_cost_storage_energy`: To establish the fixed cost of energy storage capacity (e.g., MEUR/GWh/unit).
+  - `investment_min_limit_storage_energy`: To define the minimum capacity-storage-energy investment (e.g., GWh). It defaults to `0.0`.
+  - `investment_max_limit_storage_energy`: To define the maximum capacity-storage-energy investment (e.g., GWh). `Missing` values mean that there is no upper limit.
   - `investment_integer_storage_energy`: To determine whether the investment variables of storage capacity are integer or continuous.
 
 - `use_fixed_energy_to_power_ratio`: Do not create storage-energy investment/decommission variables. Instead, invested storage-energy capacity is linked to invested power capacity through `energy_to_power_ratio`.
 
-In addition, the parameter `capacity_storage_energy` defines the energy per unit of storage capacity invested in (e.g., MWh/unit).
+In addition, the parameter `capacity_storage_energy` defines the energy per unit of storage capacity invested in (e.g., GWh/unit).
 
 For more details on the constraints that apply when selecting one method or the other, please visit the [`mathematical formulation`](@ref formulation) section.
 
 ### [Initial storage level](@id initial-storage-level-setup)
 
-`initial_storage_level` is the fraction of the available storage-energy capacity that is stored at the start of a milestone year. It accepts values from `0` (empty) through `1` (full). The initial energy in MWh is therefore:
+`initial_storage_level` is the fraction of the available storage-energy capacity that is stored at the start of a milestone year. It accepts values from `0` (empty) through `1` (full). The initial energy in GWh is therefore:
 
 ```math
 E^{\text{initial}}_{a,y} = p^{\text{initial storage level}}_{a,y} \cdot E^{\text{available}}_{a,y}.
@@ -95,11 +95,11 @@ E^{\text{initial}}_{a,y} = p^{\text{initial storage level}}_{a,y} \cdot E^{\text
 
 How the available capacity is calculated depends on `storage_method_energy`:
 
-- With `none`, it is `capacity_storage_energy * initial_storage_units`. For example, `initial_storage_level = 0.5` and 100 MWh of available capacity starts the asset at 50 MWh.
+- With `none`, it is `capacity_storage_energy * initial_storage_units`. For example, `initial_storage_level = 0.5` and 100 GWh of available capacity starts the asset at 50 GWh.
 - With `optimize_storage_capacity`, it includes the independently optimized storage-energy investments and decommissions. The initial energy consequently scales with the capacity selected by the optimization.
 - With `use_fixed_energy_to_power_ratio`, it includes the existing storage-energy capacity plus the storage energy associated with available power capacity through `energy_to_power_ratio`. The initial energy scales with that total.
 
-When capacity can be invested in or decommissioned, `initial_storage_level` represents a fill fraction, not a fixed quantity of MWh. To impose a fixed initial quantity, fix the available capacity and convert the quantity to p.u.
+When capacity can be invested in or decommissioned, `initial_storage_level` represents a fill fraction, not a fixed quantity of GWh. To impose a fixed initial quantity, fix the available capacity and convert the quantity to p.u.
 
 If `initial_storage_level` is missing, the model uses a cyclic boundary condition: the last storage level supplies the initial state. If it is defined, including as `0`, the first balance starts from the specified fraction and the final level must be at least that fraction of available capacity. Storage-level profiles apply after each dispatch block, so charging and discharging in the first block can move the level away from its initial value.
 
@@ -228,7 +228,7 @@ For economic representation, the following parameters need to be set up. For con
 
 The unit commitment constraints are only applied to producer and conversion assets. The `unit_commitment` parameter selects `basic` (units-on variable and output limits) or `3var` (units-on, start-up, shut-down, minimum up/down time, and optional maximum up time constraints). Additionally, the following parameters should be set in that same file:
 
-- `units_on_cost`: Objective function coefficient on `units_on` variable. (e.g., no-load cost or idling cost in kEUR/h/unit)
+- `units_on_cost`: Objective function coefficient on `units_on` variable. (e.g., no-load cost or idling cost in MEUR/h/unit)
 - `start_up_cost`: Cost per unit started up; applies to `3var` and is charged once per represented start-up.
 - `shut_down_cost`: Cost per unit shut down; applies to `3var` and is charged once per represented shut-down.
 - `unit_commitment_integer`: It determines whether the unit commitment variables are considered as integer or not (`true` or `false`)
@@ -278,17 +278,17 @@ These constraints are also the mechanism behind emission budgets, see the [model
 
 ### Example: Setting Energy Limits
 
-Let's assume we have a year divided into 365 days because we are using days as periods in the representatives from [_TulipaClustering.jl_](https://github.com/TulipaEnergy/TulipaClustering.jl). Also, we define the `max_energy_timeframe_partition = 10 MWh`, meaning the peak energy we want to have is 10MWh for each period or period partition. So depending on the optional information, we can have:
+Let's assume we have a year divided into 365 days because we are using days as periods in the representatives from [_TulipaClustering.jl_](https://github.com/TulipaEnergy/TulipaClustering.jl). Also, we define the `max_energy_timeframe_partition = 10 GWh`, meaning the peak energy we want to have is 10GWh for each period or period partition. So depending on the optional information, we can have:
 
 | Profile | Period Partitions | Example                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| None    | None              | The default profile is 1.p.u. for each period and since there are no period partitions, the constraints will be for each period (i.e., daily). So the outgoing energy of the asset for each day must be less than or equal to 10MWh.                                                                                                                                                                                                                                                                                                                                                                       |
-| Defined | None              | The profile definition and value will be in the timeframe profiles files. For example, we define a profile that has the following first four values: 0.6 p.u., 1.0 p.u., 0.8 p.u., and 0.4 p.u. There are no period partitions, so constraints will be for each period (i.e., daily). Therefore the outgoing energy of the asset for the first four days must be less than or equal to 6MWh, 10MWh, 8MWh, and 4MWh.                                                                                                                                                                                        |
-| Defined | Defined           | Using the same profile as above, we now define a period partition in the timeframe partitions file as `uniform` with a value of 2. This value means that we will aggregate every two periods (i.e., every two days). So, instead of having 365 constraints, we will have 183 constraints (182 every two days and one last constraint of 1 day). Then the profile is aggregated with the sum of the values inside the periods within the partition. Thus, the outgoing energy of the asset for the first two partitions (i.e., every two days) must be less than or equal to 16MWh and 12MWh, respectively. |
+| None    | None              | The default profile is 1.p.u. for each period and since there are no period partitions, the constraints will be for each period (i.e., daily). So the outgoing energy of the asset for each day must be less than or equal to 10GWh.                                                                                                                                                                                                                                                                                                                                                                       |
+| Defined | None              | The profile definition and value will be in the timeframe profiles files. For example, we define a profile that has the following first four values: 0.6 p.u., 1.0 p.u., 0.8 p.u., and 0.4 p.u. There are no period partitions, so constraints will be for each period (i.e., daily). Therefore the outgoing energy of the asset for the first four days must be less than or equal to 6GWh, 10GWh, 8GWh, and 4GWh.                                                                                                                                                                                        |
+| Defined | Defined           | Using the same profile as above, we now define a period partition in the timeframe partitions file as `uniform` with a value of 2. This value means that we will aggregate every two periods (i.e., every two days). So, instead of having 365 constraints, we will have 183 constraints (182 every two days and one last constraint of 1 day). Then the profile is aggregated with the sum of the values inside the periods within the partition. Thus, the outgoing energy of the asset for the first two partitions (i.e., every two days) must be less than or equal to 16GWh and 12GWh, respectively. |
 
 ## Group constraints
 
-A group of assets refers to a set of assets that share certain constraints. For example, the investments of a group of assets may be capped at a maximum value, which represents the potential of a specific area that is restricted in terms of the maximum allowable MW due to limitations on building licenses.
+A group of assets refers to a set of assets that share certain constraints. For example, the investments of a group of assets may be capped at a maximum value, which represents the potential of a specific area that is restricted in terms of the maximum allowable GW due to limitations on building licenses.
 
 Groups are useful to represent several common constraints.
 
@@ -346,7 +346,7 @@ input_asset_file = "../../../test/inputs/Norse/investment-group-asset.csv" # hid
 assets = CSV.read(input_asset_file, DataFrame, header = 1) # hide
 ```
 
-In the given data, there are two groups: `renewables` and `ccgt`. Both use `invest_method = "use_only_investment_units"`, preserving the original investment-limit behavior. For the `renewables` group, the `constraint_sense` is `<=` and the `rhs` is 40000 MW, indicating that this is a maximum investment limit, i.e., that the total investments of assets in the group must be less than or equal to this value. In contrast, the `ccgt` group has `>=` and 10000 MW in the corresponding fields, indicating a minimum investment limit.
+In the given data, there are two groups: `renewables` and `ccgt`. Both use `invest_method = "use_only_investment_units"`, preserving the original investment-limit behavior. For the `renewables` group, the `constraint_sense` is `<=` and the `rhs` is 40 GW, indicating that this is a maximum investment limit, i.e., that the total investments of assets in the group must be less than or equal to this value. In contrast, the `ccgt` group has `>=` and 10 GW in the corresponding fields, indicating a minimum investment limit.
 
 Let's now explore which assets are in each group. To do so, we can take a look at the `asset.csv` file:
 
@@ -430,7 +430,7 @@ The three steps below explain the recipe, and the three examples that follow app
 
 Through the concept of [`flows relationships`](@ref flow-relationships), any input (e.g., fuel consumption) or output (e.g., electricity) of the asset can be linked to an output flow that represents greenhouse gas emissions (e.g., CO2). In this context, the fixed ratio in the relationship equation serves as the emission factor.
 
-Concretely, a row in the `flows_relationships` table with the emission flow as flow 1, the flow it is proportional to (e.g., the fuel input) as flow 2, `sense = '=='`, `constant = 0`, and `ratio` equal to the emission factor (e.g., tCO2 per MWh of fuel) forces the emission output to follow the fuel consumption of the asset at every timestep.
+Concretely, a row in the `flows_relationships` table with the emission flow as flow 1, the flow it is proportional to (e.g., the fuel input) as flow 2, `sense = '=='`, `constant = 0`, and `ratio` equal to the emission factor (e.g., tCO2 per GWh of fuel) forces the emission output to follow the fuel consumption of the asset at every timestep.
 
 Thanks to the [`flexible temporal resolution`](@ref flex-time-res) in the model, the output flow representing greenhouse gases can have a coarse resolution, such as daily, monthly, or even yearly. This flexibility allows for varying resolutions based on modeling needs and helps in reducing the number of variables in the model.
 

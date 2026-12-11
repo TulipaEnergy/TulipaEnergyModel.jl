@@ -89,7 +89,7 @@ charge = sort(big_table_no_rh[big_table_no_rh.asset .== "battery", :], :timestep
 horizon_length = length(timestep)
 y = hcat(thermal, solar, discharge)
 Plots.plot(;
-    ylabel = "MW",
+    ylabel = "GW",
     xlims = (1, horizon_length),
     xticks = 1:12:horizon_length,
     size = (800, 150),
@@ -280,7 +280,7 @@ for ((window_id,), window_table) in pairs(big_table_rh_grouped)
     end
     Plots.plot!(
         plt;
-        ylabel = "MW",
+        ylabel = "GW",
         xlims = (1, horizon_length + opt_window_length - move_forward), # extended for the loop around
         xticks = 1:12:(horizon_length + 1),
         size = (800, 150),
@@ -334,7 +334,7 @@ charge = sort(big_table_rh[big_table_rh.asset .== "battery", :], :timestep).inco
 horizon_length = length(timestep)
 y = hcat(thermal, solar, discharge)
 Plots.plot(;
-    ylabel = "MW",
+    ylabel = "GW",
     xlims = (1, horizon_length),
     xticks = 1:12:horizon_length,
     size = (800, 150),
@@ -361,7 +361,7 @@ charge_rh = sort(big_table_rh[big_table_rh.asset .== "battery", :], :timestep).i
 
 both_plots = [
     Plots.plot(;
-        ylabel = "MW",
+        ylabel = "GW",
         xlims = (1, horizon_length),
         xticks = 1:12:horizon_length,
         size = (800, 150),

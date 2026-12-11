@@ -91,7 +91,7 @@ description = "Type of energy asset."
 
 [variable_cost]
 description = "Variable cost for the flow."
-unit_of_measure = "EUR/MWh"
+unit_of_measure = "MEUR/GWh"
 
 [year]
 description = "Milestone year."

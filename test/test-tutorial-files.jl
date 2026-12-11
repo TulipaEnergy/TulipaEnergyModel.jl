@@ -85,99 +85,99 @@ end
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-1")
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 2.175768638386125e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 217.5768638386125 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 2.175768638386125e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 217.5768638386125 atol = 1e-11
 end
 
 @testitem "Tutorial 2 objective value" setup = [CommonSetup, TutorialSetup] tags =
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-2")
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 1.4854146333461672e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 148.54146333461672 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 1.4854146333461672e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 148.54146333461672 atol = 1e-11
 end
 
 @testitem "Tutorial 3 objective value" setup = [CommonSetup, TutorialSetup] tags =
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-3")
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 1.4854146333461672e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 148.54146333461672 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 1.4854146333461672e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 148.54146333461672 atol = 1e-11
 end
 
 @testitem "Tutorial 4 objective value" setup = [CommonSetup, TutorialSetup] tags =
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-4"; preprocess! = _cluster_tutorial_4!)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 1.6628272019781297e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 166.28272019781297 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 1.6628272019781297e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 166.28272019781297 atol = 1e-11
 end
 
 @testitem "Tutorial 5 objective value" setup = [CommonSetup, TutorialSetup] tags =
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-5"; preprocess! = _cluster_tutorial_5!)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 3.3675960187027e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 336.75960187027 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 3.3675960187027e8 atol = 1e-5
+    @test energy_problem.objective_value ≈ 336.75960187027 atol = 1e-11
 end
 
 @testitem "Tutorial 6 simple method objective value" setup = [CommonSetup, TutorialSetup] tags =
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-6-simple-method")
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 8511709.40963 atol = 1e-5
+    @test energy_problem.objective_value ≈ 8.51170940963 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 8511709.40963 atol = 1e-5
+    @test energy_problem.objective_value ≈ 8.51170940963 atol = 1e-11
 end
 
 @testitem "Tutorial 6 compact method objective value" setup = [CommonSetup, TutorialSetup] tags =
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-6-compact-method")
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 8629317.65966 atol = 1e-5
+    @test energy_problem.objective_value ≈ 8.62931765966 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 8629317.65966 atol = 1e-5
+    @test energy_problem.objective_value ≈ 8.62931765966 atol = 1e-11
 end
 
 @testitem "Tutorial 9 objective value" setup = [CommonSetup, TutorialSetup] tags =
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-9"; preprocess! = _cluster_tutorial_9!)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 531.19287 atol = 1e-5
+    @test energy_problem.objective_value ≈ 0.00053119287 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 531.19287 atol = 1e-5
+    @test energy_problem.objective_value ≈ 0.00053119287 atol = 1e-11
 end
 
 @testitem "Tutorial CVaR objective value" setup = [CommonSetup, TutorialSetup] tags =
     [:integration, :slow] begin
     connection = _tutorial_connection("tutorial-cvar")
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 39700.0 atol = 1e-5
+    @test energy_problem.objective_value ≈ 0.0397 atol = 1e-11
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
-    @test energy_problem.objective_value ≈ 39700.0 atol = 1e-5
+    @test energy_problem.objective_value ≈ 0.0397 atol = 1e-11
 end
 
 @testitem "Tutorial unit commitment objective value" setup = [CommonSetup, TutorialSetup] tags =
@@ -188,12 +188,12 @@ end
         optimizer_parameters = Dict("output_flag" => false, "mip_rel_gap" => 0.0),
         show_log = :none,
     )
-    @test energy_problem.objective_value ≈ 4074890.963479 atol = 1e-5
+    @test energy_problem.objective_value ≈ 4.074890963479 atol = 1e-11
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(
         connection;
         optimizer_parameters = Dict("output_flag" => false, "mip_rel_gap" => 0.0),
         show_log = :none,
     )
-    @test energy_problem.objective_value ≈ 4074890.963479 atol = 1e-5
+    @test energy_problem.objective_value ≈ 4.074890963479 atol = 1e-11
 end

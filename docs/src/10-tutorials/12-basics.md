@@ -112,7 +112,7 @@ plot(
     filtered_flow.solution;
     label=string(from_asset, " -> ", to_asset),
     xlabel="Hour",
-    ylabel="[MWh]",
+    ylabel="[GWh]",
     #dpi=600, # uncomment this line to save the plot in high resolution
 )
 ```
@@ -139,13 +139,13 @@ plot(
     filtered_asset.dual_balance_consumer;
     label=string(from_asset, " -> ", to_asset),
     xlabel="Hour",
-    ylabel="[MWh]",
-    ylims=(0,200),
+    ylabel="[M€/GWh]",
+    ylims=(0,0.2),
     #dpi=600, # uncomment this line to save the plot in high resolution
 )
 ```
 
 !!! info "Test Your Knowledge"
-    Inspect the prices in the plot. Notice how the prices mostly match the operational costs of the dispatchable assets. However, there is an outlier. Can you explain the prices of 153.8462€/MWh in the e_demand? Hint: consider the interlinkage between hydrogen and electricity demand
+    Inspect the prices in the plot. Notice how the prices mostly match the operational costs of the dispatchable assets. However, there is an outlier. Can you explain the prices of 0.1538462 M€/GWh in the e_demand? Hint: consider the interlinkage between hydrogen and electricity demand
 
 Another important aspect to consider is that we are currently not allowing the model to invest in any of the technologies. It has to solve the energy problem with the currently allocated capacities. There is a column in the `asset-milestone.csv` file that requires true or false values for whether an asset is investable or not. Try changing the value in this column for the wind asset to true and run the model again. What differences do you see?
