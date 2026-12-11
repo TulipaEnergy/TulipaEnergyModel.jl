@@ -231,33 +231,39 @@ function save_solution_into_tables!(
         end
     end
 
-    # Save rolling solution of each dual variable
-    if !compute_duals
-        return
-    end
+    # Save rolling solution of each constraint value and dual variable.
+    # The primal values are always saved, while the duals are only saved
+    # if they were computed.
+    column_patterns = compute_duals ? ("solution_%", "dual_%") : ("solution_%",)
 
     for table_name in constraint_tables
         where_condition = get_where_condition(energy_problem.db_connection, table_name)
 
-        dual_columns = [
-            row.column_name for row in DuckDB.query(
-                energy_problem.db_connection,
-                """
-                SELECT column_name FROM duckdb_columns() WHERE table_name = '$table_name' AND column_name LIKE 'dual_%'
-                """,
+        columns = String[]
+        for pattern in column_patterns
+            append!(
+                columns,
+                [
+                    row.column_name for row in DuckDB.query(
+                        energy_problem.db_connection,
+                        """
+                        SELECT column_name FROM duckdb_columns() WHERE table_name = '$table_name' AND column_name LIKE '$pattern'
+                        """,
+                    )
+                ],
             )
-        ]
-        for dual_column in dual_columns
-            # Create the dual_* column in full_$table_name in case it doesn't exist
+        end
+        for column in columns
+            # Create the column in full_$table_name in case it doesn't exist
             DuckDB.execute(
                 energy_problem.db_connection,
-                "ALTER TABLE full_$table_name ADD COLUMN IF NOT EXISTS $dual_column FLOAT8",
+                "ALTER TABLE full_$table_name ADD COLUMN IF NOT EXISTS $column FLOAT8",
             )
             save_solution_of_one_table_into_full_table!(
                 energy_problem.db_connection,
                 table_name,
                 where_condition,
-                dual_column,
+                column,
                 horizon_length,
                 window_start,
                 move_forward,
