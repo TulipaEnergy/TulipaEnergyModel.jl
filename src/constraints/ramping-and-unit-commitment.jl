@@ -232,6 +232,18 @@ function add_ramping_constraints!(
             :param_initial_flow_above_min_operating_point,
             rolling_horizon,
         )
+        param_initial_capacity = _rolling_horizon_param_container(
+            variables,
+            :param_initial_profile_times_capacity,
+            rolling_horizon,
+        )
+        if rolling_horizon
+            attach_expression!(
+                cons,
+                :profile_times_capacity,
+                JuMP.AffExpr[capacity for capacity in profile_times_capacity[table_name]],
+            )
+        end
 
         # - Maximum ramp-up rate limit to the flow above the operating point when having unit commitment variables
         attach_constraint!(
@@ -385,7 +397,12 @@ function add_ramping_constraints!(
                     elseif ismissing(row.initial_output_flow)
                         @constraint(model, 0 == 0) # Placeholder when there is no initial output flow
                     else
-                        # The profile before the first time block is unknown, so the capacity is used
+                        # The previous availability is unknown only before the modeled horizon.
+                        initial_capacity = if rolling_horizon
+                            param_initial_capacity[row.param_initial_profile_times_capacity_id::Int]
+                        else
+                            row.capacity
+                        end
                         @constraint(
                             model,
                             _initial_flow_above_min_operating_point(
@@ -393,7 +410,7 @@ function add_ramping_constraints!(
                                 param_initial_flow,
                                 rolling_horizon,
                             ) ≤
-                            row.capacity * (
+                            initial_capacity * (
                                 ramp_down * _unit_commitment_initial_value(
                                     row.initial_units_on,
                                     param_initial_units_on,
@@ -506,8 +523,9 @@ needed for the first time block:
 
 - `cycle_id`: the id of the last time block of the representative period (cyclic condition).
 - `initial_units_on` and `initial_output_flow`: the initial state of the asset.
-- `param_initial_units_on_id` and `param_initial_flow_above_min_operating_point_id`: the ids of the rolling
-  horizon parameters of the initial state (NULL if `rolling_horizon` is false).
+- `param_initial_units_on_id`, `param_initial_flow_above_min_operating_point_id`, and
+  `param_initial_profile_times_capacity_id`: the ids of the rolling horizon parameters of the initial
+  state (NULL if `rolling_horizon` is false).
 """
 function _append_ramping_with_unit_commitment_data_to_indices(
     connection,
@@ -519,6 +537,11 @@ function _append_ramping_with_unit_commitment_data_to_indices(
     param_flow = _rolling_horizon_param_id_sql(
         rolling_horizon,
         "param_initial_flow_above_min_operating_point",
+        "cons",
+    )
+    param_capacity = _rolling_horizon_param_id_sql(
+        rolling_horizon,
+        "param_initial_profile_times_capacity",
         "cons",
     )
     return DuckDB.query(
@@ -539,6 +562,7 @@ function _append_ramping_with_unit_commitment_data_to_indices(
             asset_milestone.initial_output_flow,
             $(param_units_on.select),
             $(param_flow.select),
+            $(param_capacity.select),
         FROM cons_$table_name AS cons
         LEFT JOIN asset
             ON cons.asset = asset.asset
@@ -551,6 +575,7 @@ function _append_ramping_with_unit_commitment_data_to_indices(
             AND assets_profiles.profile_type = 'availability'
         $(param_units_on.join)
         $(param_flow.join)
+        $(param_capacity.join)
         ORDER BY cons.id
         ",
     )

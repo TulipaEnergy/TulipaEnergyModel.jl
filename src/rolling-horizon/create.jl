@@ -38,6 +38,8 @@ The other parameters are the ones that have initial value and are updated betwee
   longest minimum/maximum up time or minimum down time are created.
 - `param_initial_flow_above_min_operating_point`: the flow above the minimum operating point before the first
   time block of the unit commitment assets with ramping and `initial_output_flow`.
+- `param_initial_profile_times_capacity`: the available capacity per unit in the same previous block.
+  The first window uses nameplate capacity because the previous availability is unknown.
 
 These must be filtered from the corresponding indices table when time_block_start = 1.
 The corresponding parameters is saved in the variables and in the model.
@@ -94,6 +96,7 @@ function add_rolling_horizon_parameters!(connection, model, variables, profiles,
         "param_start_up_history",
         "param_shut_down_history",
         "param_initial_flow_above_min_operating_point",
+        "param_initial_profile_times_capacity",
     )
         add_scalar_rolling_horizon_parameter!(model, variables, connection, param_table_name)
     end
@@ -221,31 +224,39 @@ function _create_unit_commitment_rolling_horizon_parameter_tables!(connection)
         )
     end
 
-    DuckDB.query(
-        connection,
-        """
-        DROP SEQUENCE IF EXISTS id;
-        CREATE SEQUENCE id START 1;
-        CREATE OR REPLACE TABLE param_initial_flow_above_min_operating_point AS
-        SELECT
-            nextval('id') AS id,
-            cons.asset,
-            cons.milestone_year,
-            cons.rep_period,
-            asset_milestone.initial_output_flow
-            - asset.min_operating_point * asset.capacity * asset_milestone.initial_units_on AS original_value
-        FROM cons_max_ramp_with_unit_commitment AS cons
-        LEFT JOIN asset
-            ON cons.asset = asset.asset
-        LEFT JOIN asset_milestone
-            ON cons.asset = asset_milestone.asset
-            AND cons.milestone_year = asset_milestone.milestone_year
-        WHERE cons.time_block_start = 1
-            AND asset_milestone.initial_units_on IS NOT NULL
-            AND asset_milestone.initial_output_flow IS NOT NULL;
-        DROP SEQUENCE id;
-        """,
+    for (param_table_name, initial_value_sql) in (
+        (
+            "param_initial_flow_above_min_operating_point",
+            "asset_milestone.initial_output_flow
+             - asset.min_operating_point * asset.capacity * asset_milestone.initial_units_on",
+        ),
+        ("param_initial_profile_times_capacity", "asset.capacity"),
     )
+        DuckDB.query(
+            connection,
+            """
+            DROP SEQUENCE IF EXISTS id;
+            CREATE SEQUENCE id START 1;
+            CREATE OR REPLACE TABLE $param_table_name AS
+            SELECT
+                nextval('id') AS id,
+                cons.asset,
+                cons.milestone_year,
+                cons.rep_period,
+                $initial_value_sql AS original_value
+            FROM cons_max_ramp_with_unit_commitment AS cons
+            LEFT JOIN asset
+                ON cons.asset = asset.asset
+            LEFT JOIN asset_milestone
+                ON cons.asset = asset_milestone.asset
+                AND cons.milestone_year = asset_milestone.milestone_year
+            WHERE cons.time_block_start = 1
+                AND asset_milestone.initial_units_on IS NOT NULL
+                AND asset_milestone.initial_output_flow IS NOT NULL;
+            DROP SEQUENCE id;
+            """,
+        )
+    end
 
     return
 end

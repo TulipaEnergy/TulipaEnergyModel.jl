@@ -105,6 +105,11 @@ function update_scalar_parameters!(variables, expressions, constraints, connecti
         connection,
         move_forward,
     )
+    new_initial_capacity = _get_new_initial_profile_times_capacity(
+        constraints[:max_ramp_with_unit_commitment].expressions[:profile_times_capacity],
+        connection,
+        move_forward,
+    )
 
     update_initial_storage_level!(
         variables[:param_initial_storage_level],
@@ -117,6 +122,7 @@ function update_scalar_parameters!(variables, expressions, constraints, connecti
         (:param_start_up_history, new_start_up_history),
         (:param_shut_down_history, new_shut_down_history),
         (:param_initial_flow_above_min_operating_point, new_initial_flow),
+        (:param_initial_profile_times_capacity, new_initial_capacity),
     )
         JuMP.set_parameter_value.(variables[param_name].container, new_values)
     end
@@ -223,6 +229,33 @@ function _get_new_initial_flow_above_min_operating_point(
                 param.id,
                 cons.id AS cons_id
             FROM param_initial_flow_above_min_operating_point AS param
+            LEFT JOIN cons_max_ramp_with_unit_commitment AS cons
+                ON param.asset = cons.asset
+                AND param.milestone_year = cons.milestone_year
+                AND param.rep_period = cons.rep_period
+                AND cons.time_block_end = $move_forward
+            ORDER BY param.id
+            """,
+        )
+    ]
+end
+
+"""
+    _get_new_initial_profile_times_capacity(profile_times_capacity, connection, move_forward)
+
+Return the new values of `param_initial_profile_times_capacity` (ordered by id), i.e., the
+mean availability times per-unit capacity in the block ending at `move_forward`.
+Evaluate these expressions before updating any rolling horizon parameters.
+"""
+function _get_new_initial_profile_times_capacity(profile_times_capacity, connection, move_forward)
+    return [
+        JuMP.value(profile_times_capacity[row.cons_id::Int]) for row in DuckDB.query(
+            connection,
+            """
+            SELECT
+                param.id,
+                cons.id AS cons_id
+            FROM param_initial_profile_times_capacity AS param
             LEFT JOIN cons_max_ramp_with_unit_commitment AS cons
                 ON param.asset = cons.asset
                 AND param.milestone_year = cons.milestone_year

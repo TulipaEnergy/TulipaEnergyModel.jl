@@ -93,6 +93,7 @@ end
     flow_above_min = cons.expressions[:flow_above_min_operating_point]
     initial_units_on = only(variables[:param_initial_units_on].container)
     initial_flow = only(variables[:param_initial_flow_above_min_operating_point].container)
+    initial_capacity = only(variables[:param_initial_profile_times_capacity].container)
     profile_name = only(
         DuckDB.query(
             energy_problem.db_connection,
@@ -104,6 +105,7 @@ end
 
     @test JuMP.parameter_value(initial_units_on) == 1.0
     @test JuMP.parameter_value(initial_flow) == 50.0
+    @test JuMP.parameter_value(initial_capacity) == 200.0
     @test isempty(model[:unit_commitment_terminal_condition])
     @test _verify_constraint_using_id(
         model,
@@ -136,7 +138,9 @@ end
         ),
         (
             :max_output_flow_during_shut_down,
-            JuMP.@build_constraint(initial_flow <= 40.0 * initial_units_on + 110.0 * units_on[1]),
+            JuMP.@build_constraint(
+                initial_flow <= initial_capacity * (0.2 * initial_units_on + 0.55 * units_on[1])
+            ),
         ),
     )
         observed = JuMP.constraint_object(model[name][1])

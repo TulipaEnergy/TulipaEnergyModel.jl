@@ -135,7 +135,7 @@ The second iteration will solve a 2-day model (days 2 and 3), and we will save t
 
 Some variables from previous windows are used to update relevant parameters.
 Most notably, the initial storage value of the batteries start at a given parameter, but after the first window, it is updated to use the solution obtained in the previous window.
-Similarly, assets with unit commitment start from their [initial state](@ref unit-commitment-initial-state-setup) (`initial_units_on`, plus the on/off durations for `3var` and `initial_output_flow` for ramping), and later windows use the units on, the output flow, and the start-up and shut-down history of the previous windows.
+Similarly, assets with unit commitment start from their [initial state](@ref unit-commitment-initial-state-setup) (`initial_units_on`, plus the on/off durations for `3var` and `initial_output_flow` for ramping), and later windows use the units on, the output flow, and the start-up and shut-down history of the previous windows. For ramping, they also carry over the available capacity per unit from the last block kept in the solution. This is the unit's capacity multiplied by the mean availability over that block. The shut-down limit uses this value at the start of the next window; only the first window assumes full availability before it starts.
 
 This process is repeated until the solution for the complete horizon is computed.
 Since we only save the variables covered by the **"move forward" window**, this is done until the "move forward" window reaches the end of the horizon.

@@ -651,7 +651,15 @@ The commitment state before the first block of each representative period is giv
 - For $a \notin \mathcal{A}^{\text{uc init}}_y$, the model uses a cyclic boundary condition: the block before $b^{\text{first}}_{k_y}$ is $b^{\text{last}}_{k_y}$, and the minimum/maximum up and down time windows wrap around to the end of the representative period.
 - In a rolling-horizon run, the initial state of each window is the solution of the previous window, including the start-up and shut-down history inside the minimum/maximum up and down time windows. See the [rolling horizon tutorial](@ref rolling-horizon-tutorial).
 
-The durations $p^{\text{init on duration}}_{a,y}$ and $p^{\text{init off duration}}_{a,y}$ are converted to a number of timesteps as $n^{\text{on}}_{a,y} = \max\left(\left\lceil p^{\text{init on duration}}_{a,y} \right\rceil, 1\right)$ and $n^{\text{off}}_{a,y} = \max\left(\left\lceil p^{\text{init off duration}}_{a,y} \right\rceil, 1\right)$ with hourly timesteps. The initially-on units are treated as units that started up at timestep $1 - n^{\text{on}}_{a,y}$, and the initially-off units ($v^{\text{available units}}_{a,y} - p^{\text{init units on}}_{a,y}$) as units that shut down at timestep $1 - n^{\text{off}}_{a,y}$. A missing duration means that the corresponding minimum time is already satisfied.
+The initial on and off durations are given in hours, so the model converts them to whole timesteps. It divides each duration by the timestep length and rounds up, so the recorded history is never shorter than the input duration. The model also requires at least one timestep:
+
+$$
+n^{\text{on}}_{a,y} = \max\left(\left\lceil \frac{p^{\text{init on duration}}_{a,y}}{\text{timestep length}} \right\rceil, 1\right),
+\qquad
+n^{\text{off}}_{a,y} = \max\left(\left\lceil \frac{p^{\text{init off duration}}_{a,y}}{\text{timestep length}} \right\rceil, 1\right).
+$$
+
+For example, with one-hour timesteps and an initial on duration of 0 hours, the calculation gives $n^{\text{on}}_{a,y} = \max(\lceil 0 / 1 \rceil, 1) = 1$. The model treats the initial start-up as happening at timestep $1 - 1 = 0$, just before the first modeled timestep (timestep 1). This keeps the initial state before the modeled period instead of treating it as a start-up during timestep 1. The same rule applies to the initial off duration and shut-downs. The initially-on units are treated as units that started up at timestep $1 - n^{\text{on}}_{a,y}$, and the initially-off units ($v^{\text{available units}}_{a,y} - p^{\text{init units on}}_{a,y}$) as units that shut down at timestep $1 - n^{\text{off}}_{a,y}$. A missing duration means that the corresponding minimum time is already satisfied.
 
 When $a \in \mathcal{A}^{\text{uc init}}_y$, the following terminal condition prevents the model from benefiting from leaving fewer units on at the end of the representative period than at its start. It is not added in a rolling-horizon run, where the next window continues from the solution.
 
@@ -698,15 +706,17 @@ The term $e^{\text{shut down before}}_{a,k_y,b_{k_y}}$ is defined in the same wa
 The maximum up time constraint limits how long a unit can stay on once it has been started: a unit can only be on if it started within the last $p^{\text{maximum up time}}_{a,y}$ hours. It is the constant-bound case of the formulation in [Queyranne and Wolsey (2017)](@ref scientific-refs), and it is only added for the assets in $\mathcal{A}^{\text{uc max up}}_y$, i.e., the assets with a `maximum_up_time` value. The following expression uses hourly timesteps; for other resolutions, see the window conversion in [Three-Variable Unit Commitment with Flexible Time Resolution](@ref).
 
 ```math
-v_{a, k_y, b'}^{\text{units on}} \leq \sum_{\substack{i \in \mathcal{B}^{\text{su}}_{a, y, {k_y}}\text{: start}(b_{k_y}) - p_{a,y}^{\text{maximum up time}} + 1 \\ \leq \text{start}(i) \leq \text{start}(b_{k_{y}})}} v_{a, k_y, i}^{\text{start up}} \quad
+v_{a, k_y, b'}^{\text{units on}} \leq \sum_{\substack{i \in \mathcal{B}^{\text{su}}_{a, y, {k_y}}\text{: start}(b_{k_y}) - p_{a,y}^{\text{maximum up time}} + 1 \\ \leq \text{start}(i) \leq \text{start}(b_{k_{y}})}} v_{a, k_y, i}^{\text{start up}} + e^{\text{start up before, max}}_{a,k_y,b_{k_y}} \quad
 \\ \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{uc max up}}_y, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B}_{k_y}, b' = {B}^{\text{uc}}_{a, y, k_y}(b_{k_y})
 ```
+
+The term $e^{\text{start up before, max}}_{a,k_y,b_{k_y}}$ adds start-up history at the representative-period boundary that falls inside this window. With a cyclic boundary condition, it counts start-ups that wrap around from the end of the representative period. With an initial state, it counts the initially-on units when their start-up falls inside the window.
 
 The following notes apply to this constraint:
 
 - The data validation requires $p^{\text{maximum up time}}_{a,y} \geq p^{\text{minimum up time}}_{a,y}$.
 - As in the minimum up time constraint, the window is rounded up to whole time blocks. When the blocks are longer than one hour, the effective maximum up time can be longer than $p^{\text{maximum up time}}_{a,y}$.
-- Before the first block, the window follows the [initial and boundary conditions](@ref uc-initial-conditions). If $p^{\text{init units on}}_{a,y}$ is defined but $p^{\text{init on duration}}_{a,y}$ is missing, the initially-on units count as started in the first block.
+- Before the first block, the window follows the [initial and boundary conditions](@ref uc-initial-conditions). If $p^{\text{init units on}}_{a,y}$ is defined but $p^{\text{init on duration}}_{a,y}$ is missing, the boundary term treats those units as having started in the first block. If the duration is defined, their start-up time is determined by $n^{\text{on}}_{a,y}$.
 - For a single unit with equally spaced periods, constant integer time bounds, and consistent fixed history, the logical, minimum up/down time, and maximum up time constraints describe the convex hull of feasible commitment trajectories. This result covers the isolated temporal commitment constraints, not the full model with output limits, ramping, or investment decisions. The fixed history is given by the initial state; without it, Tulipa uses the cyclic boundary condition, which is not a fixed history. For assets with several units, the constraint applies to aggregate start-ups and units on rather than tracking individual units; no full-model tightness guarantee is implied.
 
 ### [Minimum Output Constraints Without Unit Commitment](@id min-output-constraints-without-unit-commitment)
@@ -787,8 +797,10 @@ In the first block of each representative period, the previous block $b_{k_y}-1$
 
 - If $a \notin \mathcal{A}^{\text{uc init}}_y$, the previous block is the last block of the representative period (cyclic condition).
 - If $a \in \mathcal{A}^{\text{uc init}}_y$, $v^{\text{on}}_{a,k_y,b_{k_y}-1}$ is replaced by $p^{\text{init units on}}_{a,y}$ and $e^{\text{flow above min}}_{a,k_y,b_{k_y}-1}$ by the initial flow above the minimum operating point
-  $p^{\text{init output flow}}_{a,y} - p^{\text{capacity}}_{a} \cdot p^{\text{min operating point}}_{a,y} \cdot p^{\text{init units on}}_{a,y}$. Since the availability profile before the first block is unknown, the shut-down limit uses $p^{\text{availability profile}}_{a,y,k_y,b_{k_y}-1} = 1$.
+  $p^{\text{init output flow}}_{a,y} - p^{\text{capacity}}_{a} \cdot p^{\text{min operating point}}_{a,y} \cdot p^{\text{init units on}}_{a,y}$. For a non-rolling run and the first rolling-horizon window, the availability before the first block is unknown, so the shut-down limit uses $p^{\text{availability profile}}_{a,y,k_y,b_{k_y}-1} = 1$.
 - If $a \in \mathcal{A}^{\text{uc init}}_y$ but $p^{\text{init output flow}}_{a,y}$ is missing, only the start-up limit is added in the first block.
+
+For later rolling-horizon windows, the previous block is known. The model carries over its units on, flow above the minimum operating point, and available capacity per unit. This capacity is the mean availability over the previous block multiplied by the unit's capacity. The first-block shut-down limit uses this value instead of assuming full availability. The previous block is the last block kept in the solution before moving the window, not the last block of the longer optimization window.
 
 #### Maximum Ramp-Up Rate Limit WITHOUT Unit Commitment Method
 

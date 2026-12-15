@@ -544,6 +544,121 @@ end
     end
 end
 
+@testsnippet RollingHorizonRampingSetup begin
+    using TulipaClustering: TulipaClustering as TC
+
+    function _rolling_horizon_ramping_problem(unit_commitment, with_availability)
+        tulipa = TB.TulipaData()
+        TB.add_asset!(tulipa, "demand", :consumer; peak_demand = 100.0)
+        TB.add_asset!(
+            tulipa,
+            "plant",
+            :producer;
+            capacity = 200.0,
+            initial_units = 1.0,
+            unit_commitment,
+            unit_commitment_integer = true,
+            min_operating_point = 0.25,
+            ramping = true,
+            max_ramp_up = 0.5,
+            max_ramp_down = 0.1,
+        )
+        TB.add_flow!(tulipa, "plant", "demand")
+        TB.attach_profile!(
+            tulipa,
+            "demand",
+            :demand,
+            2030,
+            [0.55, 0.55, 0.6, 0.6, 0.7, 0.7, 0.8, 0.8];
+            scenario = 1,
+        )
+        if with_availability
+            TB.attach_profile!(
+                tulipa,
+                "plant",
+                :availability,
+                2030,
+                [0.4, 0.6, 0.7, 0.9, 1.0, 1.0, 0.6, 0.8];
+                scenario = 1,
+            )
+        end
+        connection = TB.create_connection(tulipa, TEM.schema)
+        layout = TC.ProfilesTableLayout(; year = :milestone_year, cols_to_crossby = [:scenario])
+        TC.cluster!(connection, 8, 1; layout)
+        TEM.populate_with_defaults!(connection)
+        DuckDB.query(
+            connection,
+            """
+            UPDATE asset_milestone
+            SET initial_units_on = 1,
+                initial_output_flow = 55
+            WHERE asset = 'plant';
+            CREATE OR REPLACE TABLE assets_rep_periods_partitions AS
+            SELECT * FROM (VALUES
+                ('plant', 2030, 1, '2', 'uniform')
+            ) AS partitions(asset, milestone_year, rep_period, partition, specification);
+            CREATE OR REPLACE TABLE flows_rep_periods_partitions AS
+            SELECT * FROM (VALUES
+                ('plant', 'demand', 2030, 1, '2', 'uniform')
+            ) AS partitions(from_asset, to_asset, milestone_year, rep_period, partition, specification);
+            """,
+        )
+        if unit_commitment == "3var"
+            DuckDB.query(
+                connection,
+                """UPDATE asset_milestone
+                   SET initial_units_on_duration = 2, initial_units_off_duration = 0
+                   WHERE asset = 'plant'""",
+            )
+        end
+        energy_problem = TEM.EnergyProblem(connection)
+        TEM.create_model!(energy_problem; rolling_horizon = true, rolling_horizon_window_length = 8)
+        TEM.update_rolling_horizon_profiles!(energy_problem.profiles, 1, 8)
+        return energy_problem
+    end
+end
+
+@testitem "Rolling horizon carries available capacity into the shut-down limit" setup =
+    [CommonSetup, RollingHorizonRampingSetup] tags = [:rolling_horizon, :constraint] begin
+    function parameter_or_zero(variable)
+        return JuMP.is_parameter(variable) ? JuMP.parameter_value(variable) : 0.0
+    end
+
+    for unit_commitment in ("basic", "3var"), with_availability in (true, false)
+        energy_problem = _rolling_horizon_ramping_problem(unit_commitment, with_availability)
+        model = energy_problem.model
+        variables = energy_problem.variables
+        shutdown = JuMP.constraint_object(model[:max_output_flow_during_shut_down][1])
+        for (window_start, expected_capacity, expected_flow) in ((3, 100.0, 30.0), (5, 160.0, 20.0))
+            TEM.solve_model!(energy_problem)
+            JuMP.assert_is_solved_and_feasible(model)
+            TEM.save_solution!(energy_problem; compute_duals = false)
+            TEM.update_scalar_parameters!(
+                variables,
+                energy_problem.expressions,
+                energy_problem.constraints,
+                energy_problem.db_connection,
+                2,
+            )
+            capacity = with_availability ? expected_capacity : 200.0
+            flow = with_availability ? expected_flow : (window_start == 3 ? 5.0 : 10.0)
+            initial_flow = only(variables[:param_initial_flow_above_min_operating_point].container)
+            @test JuMP.parameter_value(initial_flow) ≈ flow
+            # With all current units off, 30 MW must exceed the 20 MW shut-down limit.
+            @test JuMP.value(parameter_or_zero, shutdown.func) - shutdown.set.upper ≈
+                  flow - 0.2 * capacity
+            TEM.update_rolling_horizon_profiles!(
+                energy_problem.profiles,
+                window_start,
+                window_start + 7,
+            )
+            @test JuMP.parameter_value(initial_flow) ≈ flow
+            @test JuMP.value(parameter_or_zero, shutdown.func) - shutdown.set.upper ≈
+                  flow - 0.2 * capacity
+        end
+    end
+end
+
 @testitem "undo_fix_discrete_variables! releases the variables fixed to compute the duals" setup =
     [CommonSetup, RollingHorizonUnitCommitmentSetup] tags = [:rolling_horizon, :unit, :fast] begin
     connection = _rolling_horizon_unit_commitment_connection()
