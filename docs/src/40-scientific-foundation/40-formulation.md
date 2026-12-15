@@ -653,11 +653,11 @@ The commitment state before the first block of each representative period is giv
 
 The initial on and off durations are given in hours, so the model converts them to whole timesteps. It divides each duration by the timestep length and rounds up, so the recorded history is never shorter than the input duration. The model also requires at least one timestep:
 
-$$
+```math
 n^{\text{on}}_{a,y} = \max\left(\left\lceil \frac{p^{\text{init on duration}}_{a,y}}{\text{timestep length}} \right\rceil, 1\right),
 \qquad
 n^{\text{off}}_{a,y} = \max\left(\left\lceil \frac{p^{\text{init off duration}}_{a,y}}{\text{timestep length}} \right\rceil, 1\right).
-$$
+```
 
 For example, with one-hour timesteps and an initial on duration of 0 hours, the calculation gives $n^{\text{on}}_{a,y} = \max(\lceil 0 / 1 \rceil, 1) = 1$. The model treats the initial start-up as happening at timestep $1 - 1 = 0$, just before the first modeled timestep (timestep 1). This keeps the initial state before the modeled period instead of treating it as a start-up during timestep 1. The same rule applies to the initial off duration and shut-downs. The initially-on units are treated as units that started up at timestep $1 - n^{\text{on}}_{a,y}$, and the initially-off units ($v^{\text{available units}}_{a,y} - p^{\text{init units on}}_{a,y}$) as units that shut down at timestep $1 - n^{\text{off}}_{a,y}$. A missing duration means that the corresponding minimum time is already satisfied.
 
