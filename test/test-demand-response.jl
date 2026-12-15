@@ -1,6 +1,4 @@
 @testsnippet DemandResponseSetup begin
-    # Enable demand response on the `demand` consumer of the Tiny dataset and
-    # return a ready-to-use connection.
     function _dr_tiny_fixture(;
         max_shift_fraction = 0.2,
         transaction_cost = 0.0,
@@ -26,16 +24,7 @@
         return connection
     end
 
-    # Enable demand response on the `demand` consumer of the Variable Resolution
-    # dataset and return a ready-to-use connection.
-    #
-    # In this dataset, the flow balance→demand has a `uniform,3` partition:
-    #   Block 1: timesteps 1–3  (duration = 3 timesteps = 3 h at resolution 1 h/timestep)
-    #   Block 2: timesteps 4–6  (duration = 3 timesteps)
-    # So DR operates on 2 blocks per representative period, not on 6 hourly blocks.
-    # This makes it the canonical fixture for testing that dr_window_blocks counts
-    # blocks (not hours) and that block-duration weighting in the window recovery
-    # constraint is correct.
+    # Its three-timestep flow partition exercises block-based DR indexing.
     function _dr_variable_resolution_fixture(;
         max_shift_fraction = 0.3,
         transaction_cost = 0.0,
@@ -64,7 +53,6 @@ end
 
 @testitem "Demand response disabled leaves the model unchanged" setup =
     [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
-    # Baseline Tiny run (no demand response)
     dir = joinpath(INPUT_FOLDER, "Tiny")
     baseline_connection = DBInterface.connect(DuckDB.DB)
     _read_csv_folder(baseline_connection, dir)
@@ -72,7 +60,6 @@ end
     TulipaEnergyModel.create_model!(baseline)
     TulipaEnergyModel.solve_model!(baseline)
 
-    # No demand response variables should exist when the method is 'none'
     n_dr = only(
         DuckDB.query(
             baseline_connection,
@@ -94,10 +81,13 @@ end
     n_dec = only(
         DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_demand_decrease"),
     ).n
+    n_saturation = only(
+        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_saturation"),
+    ).n
     @test n_inc > 0
     @test n_inc == n_dec
+    @test n_saturation == 0
 
-    # Number of windows equals ceil(n_blocks / window_blocks) per (year, rep_period)
     n_windows = only(
         DuckDB.query(connection, "SELECT COUNT(*) AS n FROM cons_dr_window_balance"),
     ).n
@@ -123,7 +113,6 @@ end
     TulipaEnergyModel.solve_model!(energy_problem)
     @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
 
-    # The recovery windows enforce net-zero shifted energy
     for cons in energy_problem.model[:dr_window_balance]
         @test JuMP.normalized_rhs(cons) == 0.0
     end
@@ -131,7 +120,6 @@ end
 
 @testitem "Demand response with flexibility does not increase cost" setup =
     [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
-    # Baseline
     dir = joinpath(INPUT_FOLDER, "Tiny")
     baseline_connection = DBInterface.connect(DuckDB.DB)
     _read_csv_folder(baseline_connection, dir)
@@ -139,7 +127,6 @@ end
     TulipaEnergyModel.create_model!(baseline)
     TulipaEnergyModel.solve_model!(baseline)
 
-    # With demand response (no transaction cost) the objective cannot be worse
     connection = _dr_tiny_fixture(; max_shift_fraction = 0.3, transaction_cost = 0.0)
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
     TulipaEnergyModel.create_model!(energy_problem)
@@ -181,27 +168,109 @@ end
     @test length(error_messages) > 0
 end
 
-# ── Variable-resolution DR tests ──────────────────────────────────────────────
-#
-# The Variable Resolution dataset has the flow balance→demand partitioned as
-# `uniform,3`: two DR blocks per representative period ([1–3] and [4–6]), each
-# spanning 3 timesteps × 1 h/timestep = 3 h.
-#
-# These tests verify that dr_window_blocks is counted in DR *blocks*, not in
-# raw timesteps or hours. Concretely, dr_window_blocks = 2 means "two 3-h
-# blocks" = one 6-h recovery window, not "two 1-h timesteps".
-#
-# If anyone changes how DR indices are built (e.g., switching from
-# t_highest_all_flows to a different resolution source) these tests will catch
-# the regression.
+@testitem "Saturation mode requires valid up and down fractions" setup = [CommonSetup] tags =
+    [:unit, :data_validation, :fast] begin
+    connection = _tiny_fixture()
+    DuckDB.query(
+        connection,
+        "UPDATE asset
+         SET demand_response_method = 'shifting_with_recovery_and_saturation'
+         WHERE asset = 'demand'",
+    )
+
+    error_messages = TEM._validate_demand_response!(String[], connection)
+    @test any(occursin("dr_saturation_up_fraction", message) for message in error_messages)
+    @test any(occursin("dr_saturation_down_fraction", message) for message in error_messages)
+
+    DuckDB.query(
+        connection,
+        "UPDATE asset_milestone
+         SET dr_saturation_up_fraction = 0.1, dr_saturation_down_fraction = 0.05
+         WHERE asset = 'demand'",
+    )
+    @test isempty(TEM._validate_demand_response!(String[], connection))
+
+    DuckDB.query(
+        connection,
+        "UPDATE asset_milestone SET dr_saturation_up_fraction = 1.1 WHERE asset = 'demand'",
+    )
+    error_messages = TEM._validate_demand_response!(String[], connection)
+    @test any(occursin("dr_saturation_up_fraction", message) for message in error_messages)
+end
+
+@testitem "Demand response transaction cost has a small default" setup = [CommonSetup] tags =
+    [:unit, :data_preparation, :fast] begin
+    connection = _tiny_fixture()
+    DuckDB.query(
+        connection,
+        "UPDATE asset_milestone SET dr_transaction_cost = NULL WHERE asset = 'demand'",
+    )
+
+    TEM.populate_with_defaults!(connection)
+    cost = only(
+        DuckDB.query(
+            connection,
+            "SELECT dr_transaction_cost FROM asset_milestone WHERE asset = 'demand'",
+        ),
+    ).dr_transaction_cost
+    @test cost ≈ 1e-6
+end
+
+@testitem "Saturation mode bounds normalized cumulative shifting" setup =
+    [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
+    connection = _dr_tiny_fixture(; max_shift_fraction = 0.3, window_blocks = 2)
+    DuckDB.query(
+        connection,
+        "UPDATE asset
+         SET demand_response_method = 'shifting_with_recovery_and_saturation'
+         WHERE asset = 'demand'",
+    )
+    DuckDB.query(
+        connection,
+        "UPDATE asset_milestone
+         SET dr_saturation_up_fraction = 0.1, dr_saturation_down_fraction = 0.05
+         WHERE asset = 'demand'",
+    )
+
+    energy_problem = TulipaEnergyModel.EnergyProblem(connection)
+    n_states = only(
+        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_saturation"),
+    ).n
+    n_state_constraints = only(
+        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM cons_dr_saturation"),
+    ).n
+    @test n_states > 0
+    @test n_state_constraints == n_states
+
+    TulipaEnergyModel.create_model!(energy_problem)
+    saturation_variables = energy_problem.variables[:dr_saturation].container
+    @test length(saturation_variables) == n_states
+    saturation_names = [
+        JuMP.name(variable) for variable in JuMP.all_variables(energy_problem.model) if
+        startswith(JuMP.name(variable), "dr_saturation[")
+    ]
+    @test length(saturation_names) == n_states
+    @test length(unique(saturation_names)) == n_states
+    for saturation_variable in saturation_variables
+        @test JuMP.lower_bound(saturation_variable) ≈ -0.05
+        @test JuMP.upper_bound(saturation_variable) ≈ 0.1
+    end
+
+    TulipaEnergyModel.solve_model!(energy_problem)
+    @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
+    TulipaEnergyModel.save_solution!(energy_problem)
+    @test all(
+        -0.05 - 1e-6 <= row.solution <= 0.1 + 1e-6 for row in DuckDB.query(
+            connection,
+            "SELECT solution FROM var_dr_saturation",
+        )
+    )
+end
 
 @testitem "DR variable resolution: blocks follow flow partition, not raw timesteps" setup =
     [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
-    # The balance→demand flow has a `uniform,3` partition. That creates 2 blocks
-    # [1–3] and [4–6] (6 total timesteps / 3 per block = 2 blocks).
-    # DR variables must mirror those blocks – they must NOT be 6 hourly entries.
     connection = _dr_variable_resolution_fixture(; window_blocks = 1)
-    TulipaEnergyModel.EnergyProblem(connection)   # runs index creation
+    TulipaEnergyModel.EnergyProblem(connection)
 
     rows = collect(DuckDB.query(
         connection,
@@ -211,10 +280,10 @@ end
          ORDER BY time_block_start",
     ))
 
-    @test length(rows) == 2                           # 2 blocks, not 6 hourly
+    @test length(rows) == 2
     @test rows[1].time_block_start == 1
     @test rows[1].time_block_end == 3
-    @test rows[1].block_len == 3                      # 3-timestep block (= 3 h)
+    @test rows[1].block_len == 3
     @test rows[2].time_block_start == 4
     @test rows[2].time_block_end == 6
     @test rows[2].block_len == 3
@@ -222,10 +291,6 @@ end
 
 @testitem "DR variable resolution: window_blocks counts blocks, not hours" setup =
     [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
-    # With 2 DR blocks and dr_window_blocks = 2, there should be exactly
-    # 1 recovery window covering the entire representative period [1–6].
-    # If the implementation counted timesteps instead of blocks, it would
-    # create 3 windows of 2 timesteps each – this test would catch that.
     connection = _dr_variable_resolution_fixture(; window_blocks = 2)
     TulipaEnergyModel.EnergyProblem(connection)
 
@@ -236,16 +301,170 @@ end
          ORDER BY time_block_start",
     ))
 
-    @test length(windows) == 1                  # 1 window (ceil(2 blocks / 2) = 1)
-    @test windows[1].time_block_start == 1      # starts at first timestep
-    @test windows[1].time_block_end == 6        # ends at last timestep of the RP
+    @test length(windows) == 1
+    @test windows[1].time_block_start == 1
+    @test windows[1].time_block_end == 6
+end
+
+@testitem "DR variable resolution: final recovery window keeps its remainder blocks" setup =
+    [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
+    connection = _dr_variable_resolution_fixture(; max_shift_fraction = 0.3, window_blocks = 2)
+    DuckDB.query(
+        connection,
+        "UPDATE flows_rep_periods_partitions
+         SET specification = 'explicit', partition = '2;2;2'
+         WHERE from_asset = 'balance' AND to_asset = 'demand'",
+    )
+    energy_problem = TulipaEnergyModel.EnergyProblem(connection)
+
+    windows = collect(DuckDB.query(
+        connection,
+        "SELECT time_block_start, time_block_end
+         FROM cons_dr_window_balance
+         ORDER BY time_block_start",
+    ))
+    @test length(windows) == 2
+    @test (windows[1].time_block_start, windows[1].time_block_end) == (1, 4)
+    @test (windows[2].time_block_start, windows[2].time_block_end) == (5, 6)
+
+    TulipaEnergyModel.create_model!(energy_problem)
+    TulipaEnergyModel.solve_model!(energy_problem)
+    @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
+    TulipaEnergyModel.save_solution!(energy_problem)
+
+    net_by_window = collect(DuckDB.query(
+        connection,
+        "SELECT w.window_id,
+                SUM((COALESCE(i.solution, 0.0) - COALESCE(d.solution, 0.0))
+                    * (i.time_block_end - i.time_block_start + 1)) AS net_mwh
+         FROM cons_dr_window_balance AS w
+         JOIN var_dr_demand_increase AS i
+           ON i.asset = w.asset AND i.milestone_year = w.milestone_year
+          AND i.rep_period = w.rep_period
+          AND i.time_block_start >= w.time_block_start
+          AND i.time_block_end <= w.time_block_end
+         JOIN var_dr_demand_decrease AS d
+           ON d.asset = i.asset AND d.milestone_year = i.milestone_year
+          AND d.rep_period = i.rep_period
+          AND d.time_block_start = i.time_block_start
+          AND d.time_block_end = i.time_block_end
+         GROUP BY w.window_id
+         ORDER BY w.window_id",
+    ))
+    @test length(net_by_window) == 2
+    @test all(abs(row.net_mwh) < 1e-6 for row in net_by_window)
+end
+
+@testitem "DR recovery windows do not cross representative periods" setup = [CommonSetup] tags =
+    [:integration, :fast] begin
+    connection = DBInterface.connect(DuckDB.DB)
+    _read_csv_folder(connection, joinpath(INPUT_FOLDER, "TwoStage-StochOpt RPs per Scenario"))
+    DuckDB.query(
+        connection,
+        "UPDATE asset
+         SET demand_response_method = 'shifting_with_recovery'
+         WHERE asset = 'e_demand'",
+    )
+    DuckDB.query(
+        connection,
+        "UPDATE asset_milestone
+         SET dr_max_shift_fraction = 0.2,
+             dr_window_blocks = 2,
+             dr_transaction_cost = 0.0
+         WHERE asset = 'e_demand'",
+    )
+    TulipaEnergyModel.EnergyProblem(connection)
+
+    windows_by_rep_period = collect(DuckDB.query(
+        connection,
+        "WITH dr_blocks AS (
+            SELECT asset, milestone_year, rep_period, COUNT(*) AS n_blocks
+            FROM var_dr_demand_increase
+            WHERE asset = 'e_demand'
+            GROUP BY asset, milestone_year, rep_period
+         ), dr_windows AS (
+            SELECT asset, milestone_year, rep_period, COUNT(*) AS n_windows,
+                   MIN(time_block_start) AS first_start,
+                   MAX(time_block_end) AS final_end
+            FROM cons_dr_window_balance
+            WHERE asset = 'e_demand'
+            GROUP BY asset, milestone_year, rep_period
+         )
+         SELECT
+            blocks.milestone_year,
+            blocks.rep_period,
+            blocks.n_blocks,
+            windows.n_windows,
+            windows.first_start,
+            windows.final_end,
+            rep_periods_data.num_timesteps
+         FROM dr_blocks AS blocks
+         INNER JOIN dr_windows AS windows
+            ON blocks.asset = windows.asset
+            AND blocks.milestone_year = windows.milestone_year
+            AND blocks.rep_period = windows.rep_period
+         INNER JOIN rep_periods_data
+            ON blocks.milestone_year = rep_periods_data.milestone_year
+            AND blocks.rep_period = rep_periods_data.rep_period
+         ORDER BY blocks.milestone_year, blocks.rep_period",
+    ))
+
+    @test length(windows_by_rep_period) > 1
+    for row in windows_by_rep_period
+        @test row.n_windows == ceil(Int, row.n_blocks / 2)
+        @test row.first_start == 1
+        @test row.final_end == row.num_timesteps
+    end
+end
+
+@testitem "DR uniform partition remainder closes at the RP boundary" setup = [CommonSetup] tags =
+    [:integration, :fast] begin
+    connection = DBInterface.connect(DuckDB.DB)
+    _read_csv_folder(connection, joinpath(INPUT_FOLDER, "Power-flow"))
+    DuckDB.query(
+        connection,
+        "UPDATE asset
+         SET demand_response_method = 'shifting_with_recovery'
+         WHERE asset = 'demand'",
+    )
+    DuckDB.query(
+        connection,
+        "UPDATE asset_milestone
+         SET dr_max_shift_fraction = 0.2,
+             dr_window_blocks = 3,
+             dr_transaction_cost = 0.0
+         WHERE asset = 'demand'",
+    )
+    DuckDB.query(
+        connection,
+        "UPDATE flows_rep_periods_partitions
+         SET specification = 'uniform', partition = '5'
+         WHERE to_asset = 'demand'",
+    )
+    TulipaEnergyModel.EnergyProblem(connection)
+
+    blocks = collect(DuckDB.query(
+        connection,
+        "SELECT time_block_start, time_block_end
+         FROM var_dr_demand_increase
+         WHERE asset = 'demand' AND rep_period = 1
+         ORDER BY time_block_start",
+    ))
+    @test [(row.time_block_start, row.time_block_end) for row in blocks] ==
+          [(1, 5), (6, 10), (11, 15), (16, 24)]
+
+    windows = collect(DuckDB.query(
+        connection,
+        "SELECT time_block_start, time_block_end
+         FROM cons_dr_window_balance
+         WHERE asset = 'demand' AND rep_period = 1
+         ORDER BY time_block_start",
+    ))
+    @test [(row.time_block_start, row.time_block_end) for row in windows] == [(1, 15), (16, 24)]
 end
 
 @testitem "DR variable resolution: window balance uses block duration as weight" setup =
     [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
-    # Each 3-timestep block contributes a weight of 3 in the net-zero sum:
-    #   ∑_b (d+_b – d-_b) · Δ_b = 0   where Δ_b = 3 for both blocks.
-    # After solving, the window constraint RHS must be 0.0 (net-zero shifted energy).
     connection = _dr_variable_resolution_fixture(; max_shift_fraction = 0.3, window_blocks = 2)
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
     TulipaEnergyModel.create_model!(energy_problem)
@@ -253,12 +472,10 @@ end
 
     @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
 
-    # All window-balance constraints must enforce net zero (RHS = 0).
     for cons in energy_problem.model[:dr_window_balance]
         @test JuMP.normalized_rhs(cons) == 0.0
     end
 
-    # Verify post-solve that the solved values respect net-zero per window.
     TulipaEnergyModel.save_solution!(energy_problem)
     net_by_window = collect(DuckDB.query(
         connection,
@@ -271,7 +488,11 @@ end
           AND i.rep_period = w.rep_period
           AND i.time_block_start >= w.time_block_start
           AND i.time_block_end   <= w.time_block_end
-         JOIN var_dr_demand_decrease AS d ON d.id = i.id
+                 JOIN var_dr_demand_decrease AS d
+                     ON d.asset = i.asset AND d.milestone_year = i.milestone_year
+                    AND d.rep_period = i.rep_period
+                    AND d.time_block_start = i.time_block_start
+                    AND d.time_block_end = i.time_block_end
          GROUP BY w.window_id",
     ))
 
@@ -282,7 +503,6 @@ end
 
 @testitem "DR variable resolution: enabling DR does not increase cost" setup =
     [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
-    # Baseline Variable Resolution run (no DR).
     dir = joinpath(INPUT_FOLDER, "Variable Resolution")
     baseline_connection = DBInterface.connect(DuckDB.DB)
     _read_csv_folder(baseline_connection, dir)
@@ -290,7 +510,6 @@ end
     TulipaEnergyModel.create_model!(baseline)
     TulipaEnergyModel.solve_model!(baseline)
 
-    # DR-enabled run: free flexibility must not increase cost.
     connection = _dr_variable_resolution_fixture(; max_shift_fraction = 0.3, transaction_cost = 0.0)
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
     TulipaEnergyModel.create_model!(energy_problem)

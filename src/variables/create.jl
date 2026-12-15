@@ -28,6 +28,7 @@ function compute_variables_indices(connection)
             :tail_excess_slack_xi,
             :dr_demand_increase,
             :dr_demand_decrease,
+            :dr_saturation,
         )
     )
 

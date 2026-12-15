@@ -865,7 +865,7 @@ v^{\text{dr-}}_{a,k_y,b_{k_y}} \leq p^{\text{dr max shift}}_{a,y} \cdot p^{\text
 \end{aligned}
 ```
 
-The recovery windows partition the ordered time blocks of each representative period into consecutive, non-overlapping groups of $p^{\text{dr window blocks}}_{a,y}$ blocks (parameter [`dr_window_blocks`](@ref table-schemas)); when the number of blocks is not an exact multiple, the final window is shorter. Let $\mathcal{W}_{a,y,k_y}$ denote the set of windows and $w$ a window (a set of time blocks). Within each window, the net shifted energy must be zero:
+The recovery windows partition the ordered time blocks of each representative period into consecutive, non-overlapping groups of $p^{\text{dr window blocks}}_{a,y}$ blocks (parameter [`dr_window_blocks`](@ref table-schemas)); when the number of blocks is not an exact multiple, the final window contains only the remaining blocks. It is not merged into the preceding window, because that would allow a window longer than the user-specified block count. Recovery is enforced separately within each representative period, with no carry-over between representative periods. Let $\mathcal{W}_{a,y,k_y}$ denote the set of windows and $w$ a window (a set of time blocks). Within each window, the net shifted energy must be zero:
 
 ```math
 \begin{aligned}
@@ -873,7 +873,23 @@ The recovery windows partition the ordered time blocks of each representative pe
 \end{aligned}
 ```
 
-An optional transaction cost $p^{\text{dr transaction cost}}_{a,y}$ (parameter [`dr_transaction_cost`](@ref table-schemas)) penalizes the upward deviation in the [objective function](@ref math-objective-function).
+An optional transaction cost $p^{\text{dr transaction cost}}_{a,y}$ (parameter [`dr_transaction_cost`](@ref table-schemas)) is charged per unit of upward shifted demand in the [objective function](@ref math-objective-function).
+
+For `demand_response_method = 'shifting_with_recovery_and_saturation'`, a normalized state tracks cumulative net shifting inside each recovery window. Let $V^0_{a,k_y,w}$ be the baseline demand volume in window $w$:
+
+```math
+V^0_{a,k_y,w} = \sum_{b_{k_y} \in w} p^{\text{demand}}_{a,k_y,b_{k_y}} \, p^{\text{duration}}_{b_{k_y}}
+```
+
+The state starts at zero at the beginning of each window and evolves as follows, where $b^{-}$ is the preceding block in the same window:
+
+```math
+s^{\text{dr}}_{a,k_y,b_{k_y}} = s^{\text{dr}}_{a,k_y,b^{-}} + \frac{\left(v^{\text{dr+}}_{a,k_y,b_{k_y}} - v^{\text{dr-}}_{a,k_y,b_{k_y}}\right) p^{\text{duration}}_{b_{k_y}}}{V^0_{a,k_y,w}},
+\qquad
+-p^{\text{dr saturation down}}_{a,y} \leq s^{\text{dr}}_{a,k_y,b_{k_y}} \leq p^{\text{dr saturation up}}_{a,y}
+```
+
+The parameters [`dr_saturation_up_fraction`](@ref table-schemas) and [`dr_saturation_down_fraction`](@ref table-schemas) independently bound cumulative upward and downward shifting as fractions of baseline window volume. Both are required in saturation mode and lie in $[0,1]$. The existing window recovery equality returns the state to zero at the window end; no saturation state carries across windows or representative-period boundaries. If $V^0_{a,k_y,w}=0$, the per-block deviation bounds already force both DR deviations to zero, and the saturation state is fixed at zero.
 
 ### Constraints for Energy Storage Assets
 

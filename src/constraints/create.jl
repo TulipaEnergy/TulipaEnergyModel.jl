@@ -51,6 +51,7 @@ function compute_constraints_indices(connection)
             :minimum_down_time_aggregated_vintage_method,
             :minimum_down_time_compact_vintage_method,
             :dr_window_balance,
+            :dr_saturation,
         )
     )
 

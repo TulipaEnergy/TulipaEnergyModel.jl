@@ -857,7 +857,10 @@ function _validate_demand_response!(error_messages, connection)
         connection,
         "SELECT asset_milestone.asset, asset_milestone.milestone_year,
             asset_milestone.dr_max_shift_fraction, asset_milestone.dr_window_blocks,
-            asset_milestone.dr_transaction_cost
+            asset_milestone.dr_transaction_cost,
+            asset.demand_response_method,
+            asset_milestone.dr_saturation_up_fraction,
+            asset_milestone.dr_saturation_down_fraction
         FROM asset_milestone
         LEFT JOIN asset
             ON asset_milestone.asset = asset.asset
@@ -881,6 +884,24 @@ function _validate_demand_response!(error_messages, connection)
                 error_messages,
                 "Incorrect dr_transaction_cost = $(row.dr_transaction_cost) for demand response asset '$(row.asset)' for milestone_year $(row.milestone_year) in 'asset_milestone'. It should be greater than or equal to 0.",
             )
+        end
+        if row.demand_response_method == "shifting_with_recovery_and_saturation"
+            for (parameter, value) in (
+                ("dr_saturation_up_fraction", row.dr_saturation_up_fraction),
+                ("dr_saturation_down_fraction", row.dr_saturation_down_fraction),
+            )
+                if ismissing(value)
+                    push!(
+                        error_messages,
+                        "Missing $parameter for demand response asset '$(row.asset)' for milestone_year $(row.milestone_year). Both saturation fractions are required when demand_response_method = 'shifting_with_recovery_and_saturation'.",
+                    )
+                elseif value < 0 || value > 1
+                    push!(
+                        error_messages,
+                        "Incorrect $parameter = $value for demand response asset '$(row.asset)' for milestone_year $(row.milestone_year). It should be between 0 and 1.",
+                    )
+                end
+            end
         end
     end
 

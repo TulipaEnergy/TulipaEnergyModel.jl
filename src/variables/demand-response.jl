@@ -1,11 +1,8 @@
 """
     add_demand_response_variables!(connection, model, variables)
 
-Adds demand-response-related variables to the optimization `model` for consumer
-assets using the `shifting_with_recovery` method. Two non-negative deviation
-variables are created per demand response time block: the upward deviation
-(`dr_demand_increase`) and the downward deviation (`dr_demand_decrease`). Both
-are defined on the consumer asset's own time resolution.
+Creates nonnegative demand increase and decrease variables for each DR-enabled
+consumer time block.
 """
 function add_demand_response_variables!(connection, model, variables)
     dr_demand_increase_indices = variables[:dr_demand_increase].indices
@@ -25,6 +22,13 @@ function add_demand_response_variables!(connection, model, variables)
             lower_bound = 0.0,
             base_name = "dr_demand_decrease[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
         ) for row in dr_demand_decrease_indices
+    ]
+
+    variables[:dr_saturation].container = [
+        @variable(
+            model,
+            base_name = "dr_saturation[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
+        ) for row in variables[:dr_saturation].indices
     ]
 
     return

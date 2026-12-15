@@ -790,10 +790,8 @@ create sequence id start 1
 drop table if exists cons_dr_window_balance
 ;
 
--- One recovery window per group of `dr_window_blocks` consecutive demand
--- response time blocks (per asset, milestone_year, rep_period). The last
--- window in a rep-period may be shorter (remainder window). Each window is
--- described by the contiguous block range [time_block_start, time_block_end].
+-- Group ordered blocks by count within each asset, year, and representative period.
+-- A final partial group stays separate instead of extending the previous window.
 create table cons_dr_window_balance as
 with
     dr_blocks as (
@@ -803,6 +801,7 @@ with
             var.rep_period,
             var.time_block_start,
             var.time_block_end,
+            -- Subtract one so rows 1..B map to window 0 before integer division.
             (
                 row_number() over (
                     partition by
@@ -864,6 +863,58 @@ from
     and attr.milestone_year = asset_milestone.milestone_year
 where
     asset_milestone.min_energy_timeframe_partition is not null
+;
+
+drop sequence id
+;
+
+create sequence id start 1
+;
+
+drop table if exists cons_dr_saturation
+;
+
+create table cons_dr_saturation as
+with ordered_states as (
+    select
+        state.*,
+        lag(state.id) over (
+            partition by state.asset, state.milestone_year, state.rep_period, state.window_id
+            order by state.time_block_start
+        ) as previous_saturation_id,
+    from var_dr_saturation as state
+)
+select
+    nextval('id') as id,
+    state.id as saturation_id,
+    increase.id as increase_id,
+    decrease.id as decrease_id,
+    state.previous_saturation_id,
+    state.asset,
+    state.milestone_year,
+    state.rep_period,
+    state.window_id,
+    state.time_block_start,
+    state.time_block_end,
+    state.time_block_end - state.time_block_start + 1 as block_duration,
+from ordered_states as state
+left join var_dr_demand_increase as increase
+    on state.asset = increase.asset
+    and state.milestone_year = increase.milestone_year
+    and state.rep_period = increase.rep_period
+    and state.time_block_start = increase.time_block_start
+    and state.time_block_end = increase.time_block_end
+left join var_dr_demand_decrease as decrease
+    on state.asset = decrease.asset
+    and state.milestone_year = decrease.milestone_year
+    and state.rep_period = decrease.rep_period
+    and state.time_block_start = decrease.time_block_start
+    and state.time_block_end = decrease.time_block_end
+order by
+    state.asset,
+    state.milestone_year,
+    state.rep_period,
+    state.time_block_start
 ;
 
 drop sequence id

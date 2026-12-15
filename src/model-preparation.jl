@@ -610,6 +610,37 @@ function add_expression_terms_inter_period_storage_constraints!(
     return nothing
 end
 
+function _add_demand_response_expression_to_consumer_balance!(connection, variables, constraints)
+    consumer_constraints = constraints[:balance_consumer]
+    demand_response_expressions = JuMP.AffExpr[]
+
+    for row in _create_consumer_table(connection)
+        if ismissing(row.dr_increase_var_id) != ismissing(row.dr_decrease_var_id)
+            error(
+                "Demand response increase and decrease indices do not match for asset '$(row.asset)' in milestone year $(row.milestone_year), representative period $(row.rep_period), block $(row.time_block_start):$(row.time_block_end).",
+            )
+        end
+
+        demand_response_term = JuMP.AffExpr(0.0)
+        if !ismissing(row.dr_increase_var_id)
+            JuMP.add_to_expression!(
+                demand_response_term,
+                1.0,
+                variables[:dr_demand_increase].container[row.dr_increase_var_id],
+            )
+            JuMP.add_to_expression!(
+                demand_response_term,
+                -1.0,
+                variables[:dr_demand_decrease].container[row.dr_decrease_var_id],
+            )
+        end
+        push!(demand_response_expressions, demand_response_term)
+    end
+
+    attach_expression!(consumer_constraints, :demand_response, demand_response_expressions)
+    return nothing
+end
+
 function add_expressions_to_constraints!(connection, variables, constraints)
     # creating a workspace with enough entries for any of the representative periods or normal periods
     maximum_num_timesteps = get_single_element_from_query_and_ensure_its_only_one(
@@ -647,6 +678,11 @@ function add_expressions_to_constraints!(connection, variables, constraints)
         workspace;
         use_highest_resolution = true,
         multiply_by_duration = false,
+    )
+    @timeit to "add_demand_response_expression_to_consumer_balance!" _add_demand_response_expression_to_consumer_balance!(
+        connection,
+        variables,
+        constraints,
     )
 
     @timeit to "add_expression_terms_accumulated_storage_intra_period_constraints!" add_expression_terms_rep_period_constraints!(

@@ -642,15 +642,16 @@ We need to add a constraint like $\displaystyle \sum_{i: i \in G_k} u_i \leq 1$,
 
 ## [Demand Response](@id demand-response-how-to)
 
-Consumer assets can shift their demand over time while preserving the total energy consumed within fixed recovery windows. This models flexible loads that can be advanced or postponed but not permanently curtailed. See the [scientific formulation](@ref demand-response-formulation) for the mathematical details.
+Consumer assets can shift their demand while preserving total consumption within fixed recovery windows. Choose simple shifting or shifting with saturation using `demand_response_method`. See the [scientific formulation](@ref demand-response-formulation) for details.
 
 To enable demand response on a consumer asset:
 
-- In the `asset` table, set `demand_response_method = "shifting_with_recovery"` (the default is `"none"`, which disables demand response).
+- In the `asset` table, set `demand_response_method` to `"shifting_with_recovery"` for simple DR or `"shifting_with_recovery_and_saturation"` for Level 2. The default, `"none"`, disables DR.
 - In the `asset_milestone` table, set the following parameters for the same asset and milestone year:
   - `dr_max_shift_fraction`: the maximum instantaneous deviation as a fraction of the baseline demand, in the range $[0, 1]$. For example, `0.2` allows the demand to increase or decrease by up to 20% in any time block. The default is `0`, which disables shifting.
-  - `dr_window_blocks`: the size of each recovery window, expressed as a number of consecutive demand-response time blocks. The shifted energy must net to zero within each window. If the number of blocks in a representative period is not an exact multiple of this value, the final window is shorter. The default is `1`.
-  - `dr_transaction_cost`: an optional penalty (in currency per MWh) applied to the upward demand deviation, representing the transaction cost of shifting load. The default is `0`.
+    - `dr_window_blocks`: the size of each recovery window, expressed as a number of consecutive demand-response time blocks (not hours). The shifted energy must net to zero within each window. Windows are formed separately within each representative period and do not carry shifted energy across representative-period boundaries. If the number of blocks is not an exact multiple of this value, the final window contains only the remaining blocks; it is not merged into the preceding window, which would exceed the configured block count. The default is `1`.
+    - `dr_transaction_cost`: a cost per unit of upward shifted demand volume, charged in the objective for either DR mode. The default is a small regularizer, `1e-6`; set an asset-specific economic cost when known, or `0` to disable it.
+    - `dr_saturation_up_fraction` and `dr_saturation_down_fraction`: required only for `"shifting_with_recovery_and_saturation"`. They independently limit accumulated upward and downward shifts as fractions of baseline demand volume in each recovery window. Both must be in $[0,1]$; `0` disables saturation in that direction.
 
 Demand response only applies to `consumer` assets; enabling it on any other asset type raises a data validation error. The deviations are defined at the same time resolution as the consumer balance constraint.
 

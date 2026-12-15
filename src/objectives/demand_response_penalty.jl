@@ -1,17 +1,12 @@
 """
-    _add_demand_response_penalty!(connection, model, variables, objective_expr, lambda)
+    _add_demand_response_transaction_cost!(connection, model, variables, objective_expr, lambda)
 
-Add the demand response transaction cost term to the objective. Only the upward
-demand deviation `d⁺` is penalized, weighted per representative period by the
-operational discount factor, the expected representative-period weight, the
-representative-period resolution, and the block duration:
-
-`(1 − λ) · ∑_b w_{y,p} · c^DR · Δ_b · d⁺_b`
+Adds the weighted transaction cost for upward demand shifts to the objective.
 """
-function _add_demand_response_penalty!(connection, model, variables, objective_expr, lambda)
+function _add_demand_response_transaction_cost!(connection, model, variables, objective_expr, lambda)
     d_increase = variables[:dr_demand_increase].container
 
-    penalty = JuMP.AffExpr(0.0)
+    transaction_cost = JuMP.AffExpr(0.0)
     for row in DuckDB.query(
         connection,
         "WITH rp_weight AS (
@@ -56,10 +51,14 @@ function _add_demand_response_penalty!(connection, model, variables, objective_e
         ORDER BY dr.id
         ",
     )
-        JuMP.add_to_expression!(penalty, row.coefficient::Float64, d_increase[row.id::Int64])
+        JuMP.add_to_expression!(
+            transaction_cost,
+            row.coefficient::Float64,
+            d_increase[row.id::Int64],
+        )
     end
 
-    @expression(model, demand_response_transaction_cost, (1 - lambda) * penalty)
+    @expression(model, demand_response_transaction_cost, (1 - lambda) * transaction_cost)
     _add_to_objective!(
         connection,
         objective_expr,
