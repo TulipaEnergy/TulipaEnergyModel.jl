@@ -138,14 +138,12 @@ end
 
 Attach a expression named `name` stored in `container`, and optionally set `model[name] = container`.
 This checks that the `container` length matches the stored `indices` number of rows.
+The container may use a concrete JuMP expression type, including quadratic expressions involving parameters.
 """
 function attach_expression!(
     cons_or_expr::TulipaTabularIndex,
     name::Symbol,
-    container::Union{
-        Vector{JuMP.AffExpr}, # variables
-        Vector{JuMP.AbstractJuMPScalar}, # parameters
-    },
+    container::Vector{<:JuMP.AbstractJuMPScalar},
 )
     if length(container) != cons_or_expr.num_rows
         error("The number of expressions does not match the number of rows in the indices of $name")

@@ -602,7 +602,7 @@ In this example, we demonstrated the use of unit commitment and ramping constrai
 
 The previous examples use the `units_on` variable to show how basic unit commitment follows the asset resolution. The `3var` method adds `start_up` and `shut_down` variables and uses them to enforce minimum up and down times and, optionally, maximum up times. We keep the `test/inputs/UC-ramping` files unchanged and change only the relevant asset parameters in this example, so the effect of the temporal resolution is easy to isolate.
 
-Optional `start_up_cost` and `shut_down_cost` values in `asset_milestone` add per-unit event costs for `3var` assets. Each represented transition is weighted by its representative-period scenario weight and operating-cost discount factor, but not by block duration. Start-up and shut-down variables represent transitions at asset time-block boundaries, not within a block. For example, a four-hour commitment block cannot represent a unit starting or stopping partway through those four hours. As with the transition logic, the first block of each representative period has no previous state and incurs no transition cost.
+Optional `start_up_cost` and `shut_down_cost` values in `asset_milestone` add per-unit event costs for `3var` assets. Each represented transition is weighted by its representative-period scenario weight and operating-cost discount factor, but not by block duration. Start-up and shut-down variables represent transitions at asset time-block boundaries, not within a block. For example, a four-hour commitment block cannot represent a unit starting or stopping partway through those four hours. Transitions in the first block of each representative period are also charged; the commitment state before that block is given by the [initial and boundary conditions](@ref uc-initial-conditions).
 
 ```@example unit-commitment-3var
 using DuckDB
@@ -656,9 +656,9 @@ DataFrame(DuckDB.query(connection_3var, """
 ```
 
 !!! info "Where do start-ups and shut-downs live?"
-    There is one `start_up` and one `shut_down` variable for each `units_on` block. The variables are indexed by the start of the commitment block, but their displayed `time_block_end` follows the highest-resolution block used to create the constraint. Therefore, a `ccgt` transition can be labelled `7:8` even though its `units_on` block is `7:9`. The first block has no previous state, so its unit-commitment logic is a placeholder rather than a transition equation.
+    There is one `start_up` and one `shut_down` variable for each `units_on` block. The variables are indexed by the start of the commitment block, but their displayed `time_block_end` follows the highest-resolution block used to create the constraint. Therefore, a `ccgt` transition can be labelled `7:8` even though its `units_on` block is `7:9`. In the first block, the previous units on value is `initial_units_on` if it is defined, or the last block of the representative period (cyclic condition) otherwise.
 
-The three-variable method links the variables with the following logical equation for every non-initial commitment block:
+The three-variable method links the variables with the following logical equation for every commitment block, where $b-1$ is the initial state or the last block of the representative period when $b$ is the first block:
 
 ```math
 v^{\text{units on}}_{a,b} - v^{\text{units on}}_{a,b-1} = v^{\text{start up}}_{a,b} - v^{\text{shut down}}_{a,b}
@@ -682,7 +682,7 @@ The optional maximum up time uses the same window, but reverses the roles of the
 v^{\text{units on}}_{a,b} \leq \sum_{i:\,\text{start}(b)-\lceil T^{\text{max up}}_a / \rho \rceil+1 \leq \text{start}(i) \leq \text{start}(b)} v^{\text{start up}}_{a,i}
 ```
 
-The window stops at the start of the representative period, so a unit that is on in the first block counts as started there. With coarse commitment blocks, the effective maximum up time can exceed the requested number of hours.
+Windows that reach before the first block wrap around to the end of the representative period, or use the initial state (`initial_units_on`, `initial_units_on_duration`, and `initial_units_off_duration`) when `initial_units_on` is defined. See the [initial and boundary conditions](@ref uc-initial-conditions). With coarse commitment blocks, the effective maximum up time can exceed the requested number of hours.
 
 !!! warning "Maximum up time with several units"
     For assets with several units, the constraint applies to the total number of start-ups and units on, rather than tracking individual units. The single-unit convex-hull result concerns the isolated temporal commitment constraints under the assumptions described in the [maximum up time constraint](@ref maximum-up-time-constraint). It does not guarantee a tight relaxation for the full model with dispatch, ramping, or investment decisions.

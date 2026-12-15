@@ -257,6 +257,7 @@ ROWS
  L  max_output_flow_with_unit_commitment[smr,2030,1,22:22]
  L  max_output_flow_with_unit_commitment[smr,2030,1,23:23]
  L  max_output_flow_with_unit_commitment[smr,2030,1,24:24]
+ L  max_ramp_up_with_unit_commitment[ccgt,2030,1,1:2]
  L  max_ramp_up_with_unit_commitment[ccgt,2030,1,3:3]
  L  max_ramp_up_with_unit_commitment[ccgt,2030,1,4:4]
  L  max_ramp_up_with_unit_commitment[ccgt,2030,1,5:6]
@@ -272,6 +273,7 @@ ROWS
  L  max_ramp_up_with_unit_commitment[ccgt,2030,1,21:21]
  L  max_ramp_up_with_unit_commitment[ccgt,2030,1,22:22]
  L  max_ramp_up_with_unit_commitment[ccgt,2030,1,23:24]
+ L  max_ramp_up_with_unit_commitment[smr,2030,1,1:1]
  L  max_ramp_up_with_unit_commitment[smr,2030,1,2:2]
  L  max_ramp_up_with_unit_commitment[smr,2030,1,3:3]
  L  max_ramp_up_with_unit_commitment[smr,2030,1,4:4]
@@ -295,6 +297,7 @@ ROWS
  L  max_ramp_up_with_unit_commitment[smr,2030,1,22:22]
  L  max_ramp_up_with_unit_commitment[smr,2030,1,23:23]
  L  max_ramp_up_with_unit_commitment[smr,2030,1,24:24]
+ L  max_output_flow_during_start_up[ccgt,2030,1,1:2]
  L  max_output_flow_during_start_up[ccgt,2030,1,3:3]
  L  max_output_flow_during_start_up[ccgt,2030,1,4:4]
  L  max_output_flow_during_start_up[ccgt,2030,1,5:6]
@@ -310,6 +313,7 @@ ROWS
  L  max_output_flow_during_start_up[ccgt,2030,1,21:21]
  L  max_output_flow_during_start_up[ccgt,2030,1,22:22]
  L  max_output_flow_during_start_up[ccgt,2030,1,23:24]
+ L  max_output_flow_during_start_up[smr,2030,1,1:1]
  L  max_output_flow_during_start_up[smr,2030,1,2:2]
  L  max_output_flow_during_start_up[smr,2030,1,3:3]
  L  max_output_flow_during_start_up[smr,2030,1,4:4]
@@ -333,6 +337,7 @@ ROWS
  L  max_output_flow_during_start_up[smr,2030,1,22:22]
  L  max_output_flow_during_start_up[smr,2030,1,23:23]
  L  max_output_flow_during_start_up[smr,2030,1,24:24]
+ L  max_output_flow_during_shut_down[ccgt,2030,1,1:2]
  L  max_output_flow_during_shut_down[ccgt,2030,1,3:3]
  L  max_output_flow_during_shut_down[ccgt,2030,1,4:4]
  L  max_output_flow_during_shut_down[ccgt,2030,1,5:6]
@@ -348,6 +353,7 @@ ROWS
  L  max_output_flow_during_shut_down[ccgt,2030,1,21:21]
  L  max_output_flow_during_shut_down[ccgt,2030,1,22:22]
  L  max_output_flow_during_shut_down[ccgt,2030,1,23:24]
+ L  max_output_flow_during_shut_down[smr,2030,1,1:1]
  L  max_output_flow_during_shut_down[smr,2030,1,2:2]
  L  max_output_flow_during_shut_down[smr,2030,1,3:3]
  L  max_output_flow_during_shut_down[smr,2030,1,4:4]
@@ -458,6 +464,7 @@ ROWS
  G  min_output_flow_with_unit_commitment[smr,2030,1,22:22]
  G  min_output_flow_with_unit_commitment[smr,2030,1,23:23]
  G  min_output_flow_with_unit_commitment[smr,2030,1,24:24]
+ G  max_ramp_down_with_unit_commitment[ccgt,2030,1,1:2]
  G  max_ramp_down_with_unit_commitment[ccgt,2030,1,3:3]
  G  max_ramp_down_with_unit_commitment[ccgt,2030,1,4:4]
  G  max_ramp_down_with_unit_commitment[ccgt,2030,1,5:6]
@@ -473,6 +480,7 @@ ROWS
  G  max_ramp_down_with_unit_commitment[ccgt,2030,1,21:21]
  G  max_ramp_down_with_unit_commitment[ccgt,2030,1,22:22]
  G  max_ramp_down_with_unit_commitment[ccgt,2030,1,23:24]
+ G  max_ramp_down_with_unit_commitment[smr,2030,1,1:1]
  G  max_ramp_down_with_unit_commitment[smr,2030,1,2:2]
  G  max_ramp_down_with_unit_commitment[smr,2030,1,3:3]
  G  max_ramp_down_with_unit_commitment[smr,2030,1,4:4]
@@ -581,181 +589,79 @@ ROWS
  E  conversion_balance[ocgt,2030,1,24:24]
  E  c61
  E  c62
- E  c63
- E  c64
- E  c65
- E  c66
- E  c67
- E  c68
- E  c69
- E  c70
 COLUMNS
-    flow[(ccgt,demand),2030,1,1:2] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,1:2] 1
-    flow[(ccgt,demand),2030,1,1:2] max_output_flow_with_unit_commitment[ccgt,2030,1,1:2] 1
-    flow[(ccgt,demand),2030,1,1:2] max_ramp_up_with_unit_commitment[ccgt,2030,1,3:3] -1
-    flow[(ccgt,demand),2030,1,1:2] max_output_flow_during_shut_down[ccgt,2030,1,3:3] 1
-    flow[(ccgt,demand),2030,1,1:2] min_output_flow_with_unit_commitment[ccgt,2030,1,1:2] 1
-    flow[(ccgt,demand),2030,1,1:2] max_ramp_down_with_unit_commitment[ccgt,2030,1,3:3] -1
-    flow[(ccgt,demand),2030,1,1:2] consumer_balance[demand,2030,1,1:1] 1
-    flow[(ccgt,demand),2030,1,1:2] consumer_balance[demand,2030,1,2:2] 1
-    flow[(ccgt,demand),2030,1,1:2] conversion_balance[ccgt,2030,1,1:2] -2
-    flow[(ccgt,demand),2030,1,1:2] OBJ 36.5
-    flow[(ccgt,demand),2030,1,3:4] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,3:4] 1
-    flow[(ccgt,demand),2030,1,3:4] max_output_flow_with_unit_commitment[ccgt,2030,1,3:3] 1
-    flow[(ccgt,demand),2030,1,3:4] max_output_flow_with_unit_commitment[ccgt,2030,1,4:4] 1
-    flow[(ccgt,demand),2030,1,3:4] max_ramp_up_with_unit_commitment[ccgt,2030,1,3:3] 1
-    flow[(ccgt,demand),2030,1,3:4] max_ramp_up_with_unit_commitment[ccgt,2030,1,5:6] -1
-    flow[(ccgt,demand),2030,1,3:4] max_output_flow_during_start_up[ccgt,2030,1,3:3] 1
-    flow[(ccgt,demand),2030,1,3:4] max_output_flow_during_start_up[ccgt,2030,1,4:4] 1
-    flow[(ccgt,demand),2030,1,3:4] max_output_flow_during_shut_down[ccgt,2030,1,4:4] 1
-    flow[(ccgt,demand),2030,1,3:4] max_output_flow_during_shut_down[ccgt,2030,1,5:6] 1
-    flow[(ccgt,demand),2030,1,3:4] min_output_flow_with_unit_commitment[ccgt,2030,1,3:3] 1
-    flow[(ccgt,demand),2030,1,3:4] min_output_flow_with_unit_commitment[ccgt,2030,1,4:4] 1
-    flow[(ccgt,demand),2030,1,3:4] max_ramp_down_with_unit_commitment[ccgt,2030,1,3:3] 1
-    flow[(ccgt,demand),2030,1,3:4] max_ramp_down_with_unit_commitment[ccgt,2030,1,5:6] -1
-    flow[(ccgt,demand),2030,1,3:4] consumer_balance[demand,2030,1,3:3] 1
-    flow[(ccgt,demand),2030,1,3:4] consumer_balance[demand,2030,1,4:4] 1
-    flow[(ccgt,demand),2030,1,3:4] conversion_balance[ccgt,2030,1,3:4] -2
-    flow[(ccgt,demand),2030,1,3:4] OBJ 36.5
-    flow[(ccgt,demand),2030,1,5:6] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,5:6] 1
-    flow[(ccgt,demand),2030,1,5:6] max_output_flow_with_unit_commitment[ccgt,2030,1,5:6] 1
-    flow[(ccgt,demand),2030,1,5:6] max_ramp_up_with_unit_commitment[ccgt,2030,1,5:6] 1
-    flow[(ccgt,demand),2030,1,5:6] max_ramp_up_with_unit_commitment[ccgt,2030,1,7:8] -1
-    flow[(ccgt,demand),2030,1,5:6] max_output_flow_during_start_up[ccgt,2030,1,5:6] 1
-    flow[(ccgt,demand),2030,1,5:6] max_output_flow_during_shut_down[ccgt,2030,1,7:8] 1
-    flow[(ccgt,demand),2030,1,5:6] min_output_flow_with_unit_commitment[ccgt,2030,1,5:6] 1
-    flow[(ccgt,demand),2030,1,5:6] max_ramp_down_with_unit_commitment[ccgt,2030,1,5:6] 1
-    flow[(ccgt,demand),2030,1,5:6] max_ramp_down_with_unit_commitment[ccgt,2030,1,7:8] -1
-    flow[(ccgt,demand),2030,1,5:6] consumer_balance[demand,2030,1,5:5] 1
-    flow[(ccgt,demand),2030,1,5:6] consumer_balance[demand,2030,1,6:6] 1
-    flow[(ccgt,demand),2030,1,5:6] conversion_balance[ccgt,2030,1,5:6] -2
-    flow[(ccgt,demand),2030,1,5:6] OBJ 36.5
-    flow[(ccgt,demand),2030,1,7:8] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,7:8] 1
-    flow[(ccgt,demand),2030,1,7:8] max_output_flow_with_unit_commitment[ccgt,2030,1,7:8] 1
-    flow[(ccgt,demand),2030,1,7:8] max_ramp_up_with_unit_commitment[ccgt,2030,1,7:8] 1
-    flow[(ccgt,demand),2030,1,7:8] max_ramp_up_with_unit_commitment[ccgt,2030,1,9:9] -1
-    flow[(ccgt,demand),2030,1,7:8] max_output_flow_during_start_up[ccgt,2030,1,7:8] 1
-    flow[(ccgt,demand),2030,1,7:8] max_output_flow_during_shut_down[ccgt,2030,1,9:9] 1
-    flow[(ccgt,demand),2030,1,7:8] min_output_flow_with_unit_commitment[ccgt,2030,1,7:8] 1
-    flow[(ccgt,demand),2030,1,7:8] max_ramp_down_with_unit_commitment[ccgt,2030,1,7:8] 1
-    flow[(ccgt,demand),2030,1,7:8] max_ramp_down_with_unit_commitment[ccgt,2030,1,9:9] -1
-    flow[(ccgt,demand),2030,1,7:8] consumer_balance[demand,2030,1,7:7] 1
-    flow[(ccgt,demand),2030,1,7:8] consumer_balance[demand,2030,1,8:8] 1
-    flow[(ccgt,demand),2030,1,7:8] conversion_balance[ccgt,2030,1,7:8] -2
-    flow[(ccgt,demand),2030,1,7:8] OBJ 36.5
-    flow[(ccgt,demand),2030,1,9:10] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,9:10] 1
-    flow[(ccgt,demand),2030,1,9:10] max_output_flow_with_unit_commitment[ccgt,2030,1,9:9] 1
-    flow[(ccgt,demand),2030,1,9:10] max_output_flow_with_unit_commitment[ccgt,2030,1,10:10] 1
-    flow[(ccgt,demand),2030,1,9:10] max_ramp_up_with_unit_commitment[ccgt,2030,1,9:9] 1
-    flow[(ccgt,demand),2030,1,9:10] max_ramp_up_with_unit_commitment[ccgt,2030,1,11:12] -1
-    flow[(ccgt,demand),2030,1,9:10] max_output_flow_during_start_up[ccgt,2030,1,9:9] 1
-    flow[(ccgt,demand),2030,1,9:10] max_output_flow_during_start_up[ccgt,2030,1,10:10] 1
-    flow[(ccgt,demand),2030,1,9:10] max_output_flow_during_shut_down[ccgt,2030,1,10:10] 1
-    flow[(ccgt,demand),2030,1,9:10] max_output_flow_during_shut_down[ccgt,2030,1,11:12] 1
-    flow[(ccgt,demand),2030,1,9:10] min_output_flow_with_unit_commitment[ccgt,2030,1,9:9] 1
-    flow[(ccgt,demand),2030,1,9:10] min_output_flow_with_unit_commitment[ccgt,2030,1,10:10] 1
-    flow[(ccgt,demand),2030,1,9:10] max_ramp_down_with_unit_commitment[ccgt,2030,1,9:9] 1
-    flow[(ccgt,demand),2030,1,9:10] max_ramp_down_with_unit_commitment[ccgt,2030,1,11:12] -1
-    flow[(ccgt,demand),2030,1,9:10] consumer_balance[demand,2030,1,9:9] 1
-    flow[(ccgt,demand),2030,1,9:10] consumer_balance[demand,2030,1,10:10] 1
-    flow[(ccgt,demand),2030,1,9:10] conversion_balance[ccgt,2030,1,9:10] -2
-    flow[(ccgt,demand),2030,1,9:10] OBJ 36.5
-    flow[(ccgt,demand),2030,1,11:12] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,11:12] 1
-    flow[(ccgt,demand),2030,1,11:12] max_output_flow_with_unit_commitment[ccgt,2030,1,11:12] 1
-    flow[(ccgt,demand),2030,1,11:12] max_ramp_up_with_unit_commitment[ccgt,2030,1,11:12] 1
-    flow[(ccgt,demand),2030,1,11:12] max_ramp_up_with_unit_commitment[ccgt,2030,1,13:14] -1
-    flow[(ccgt,demand),2030,1,11:12] max_output_flow_during_start_up[ccgt,2030,1,11:12] 1
-    flow[(ccgt,demand),2030,1,11:12] max_output_flow_during_shut_down[ccgt,2030,1,13:14] 1
-    flow[(ccgt,demand),2030,1,11:12] min_output_flow_with_unit_commitment[ccgt,2030,1,11:12] 1
-    flow[(ccgt,demand),2030,1,11:12] max_ramp_down_with_unit_commitment[ccgt,2030,1,11:12] 1
-    flow[(ccgt,demand),2030,1,11:12] max_ramp_down_with_unit_commitment[ccgt,2030,1,13:14] -1
-    flow[(ccgt,demand),2030,1,11:12] consumer_balance[demand,2030,1,11:11] 1
-    flow[(ccgt,demand),2030,1,11:12] consumer_balance[demand,2030,1,12:12] 1
-    flow[(ccgt,demand),2030,1,11:12] conversion_balance[ccgt,2030,1,11:12] -2
-    flow[(ccgt,demand),2030,1,11:12] OBJ 36.5
-    flow[(ccgt,demand),2030,1,13:14] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,13:14] 1
-    flow[(ccgt,demand),2030,1,13:14] max_output_flow_with_unit_commitment[ccgt,2030,1,13:14] 1
-    flow[(ccgt,demand),2030,1,13:14] max_ramp_up_with_unit_commitment[ccgt,2030,1,13:14] 1
-    flow[(ccgt,demand),2030,1,13:14] max_ramp_up_with_unit_commitment[ccgt,2030,1,15:15] -1
-    flow[(ccgt,demand),2030,1,13:14] max_output_flow_during_start_up[ccgt,2030,1,13:14] 1
-    flow[(ccgt,demand),2030,1,13:14] max_output_flow_during_shut_down[ccgt,2030,1,15:15] 1
-    flow[(ccgt,demand),2030,1,13:14] min_output_flow_with_unit_commitment[ccgt,2030,1,13:14] 1
-    flow[(ccgt,demand),2030,1,13:14] max_ramp_down_with_unit_commitment[ccgt,2030,1,13:14] 1
-    flow[(ccgt,demand),2030,1,13:14] max_ramp_down_with_unit_commitment[ccgt,2030,1,15:15] -1
-    flow[(ccgt,demand),2030,1,13:14] consumer_balance[demand,2030,1,13:13] 1
-    flow[(ccgt,demand),2030,1,13:14] consumer_balance[demand,2030,1,14:14] 1
-    flow[(ccgt,demand),2030,1,13:14] conversion_balance[ccgt,2030,1,13:14] -2
-    flow[(ccgt,demand),2030,1,13:14] OBJ 36.5
-    flow[(ccgt,demand),2030,1,15:16] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,15:16] 1
-    flow[(ccgt,demand),2030,1,15:16] max_output_flow_with_unit_commitment[ccgt,2030,1,15:15] 1
-    flow[(ccgt,demand),2030,1,15:16] max_output_flow_with_unit_commitment[ccgt,2030,1,16:16] 1
-    flow[(ccgt,demand),2030,1,15:16] max_ramp_up_with_unit_commitment[ccgt,2030,1,15:15] 1
-    flow[(ccgt,demand),2030,1,15:16] max_ramp_up_with_unit_commitment[ccgt,2030,1,17:18] -1
-    flow[(ccgt,demand),2030,1,15:16] max_output_flow_during_start_up[ccgt,2030,1,15:15] 1
-    flow[(ccgt,demand),2030,1,15:16] max_output_flow_during_start_up[ccgt,2030,1,16:16] 1
-    flow[(ccgt,demand),2030,1,15:16] max_output_flow_during_shut_down[ccgt,2030,1,16:16] 1
-    flow[(ccgt,demand),2030,1,15:16] max_output_flow_during_shut_down[ccgt,2030,1,17:18] 1
-    flow[(ccgt,demand),2030,1,15:16] min_output_flow_with_unit_commitment[ccgt,2030,1,15:15] 1
-    flow[(ccgt,demand),2030,1,15:16] min_output_flow_with_unit_commitment[ccgt,2030,1,16:16] 1
-    flow[(ccgt,demand),2030,1,15:16] max_ramp_down_with_unit_commitment[ccgt,2030,1,15:15] 1
-    flow[(ccgt,demand),2030,1,15:16] max_ramp_down_with_unit_commitment[ccgt,2030,1,17:18] -1
-    flow[(ccgt,demand),2030,1,15:16] consumer_balance[demand,2030,1,15:15] 1
-    flow[(ccgt,demand),2030,1,15:16] consumer_balance[demand,2030,1,16:16] 1
-    flow[(ccgt,demand),2030,1,15:16] conversion_balance[ccgt,2030,1,15:16] -2
-    flow[(ccgt,demand),2030,1,15:16] OBJ 36.5
-    flow[(ccgt,demand),2030,1,17:18] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,17:18] 1
-    flow[(ccgt,demand),2030,1,17:18] max_output_flow_with_unit_commitment[ccgt,2030,1,17:18] 1
-    flow[(ccgt,demand),2030,1,17:18] max_ramp_up_with_unit_commitment[ccgt,2030,1,17:18] 1
-    flow[(ccgt,demand),2030,1,17:18] max_ramp_up_with_unit_commitment[ccgt,2030,1,19:20] -1
-    flow[(ccgt,demand),2030,1,17:18] max_output_flow_during_start_up[ccgt,2030,1,17:18] 1
-    flow[(ccgt,demand),2030,1,17:18] max_output_flow_during_shut_down[ccgt,2030,1,19:20] 1
-    flow[(ccgt,demand),2030,1,17:18] min_output_flow_with_unit_commitment[ccgt,2030,1,17:18] 1
-    flow[(ccgt,demand),2030,1,17:18] max_ramp_down_with_unit_commitment[ccgt,2030,1,17:18] 1
-    flow[(ccgt,demand),2030,1,17:18] max_ramp_down_with_unit_commitment[ccgt,2030,1,19:20] -1
-    flow[(ccgt,demand),2030,1,17:18] consumer_balance[demand,2030,1,17:17] 1
-    flow[(ccgt,demand),2030,1,17:18] consumer_balance[demand,2030,1,18:18] 1
-    flow[(ccgt,demand),2030,1,17:18] conversion_balance[ccgt,2030,1,17:18] -2
-    flow[(ccgt,demand),2030,1,17:18] OBJ 36.5
-    flow[(ccgt,demand),2030,1,19:20] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,19:20] 1
-    flow[(ccgt,demand),2030,1,19:20] max_output_flow_with_unit_commitment[ccgt,2030,1,19:20] 1
-    flow[(ccgt,demand),2030,1,19:20] max_ramp_up_with_unit_commitment[ccgt,2030,1,19:20] 1
-    flow[(ccgt,demand),2030,1,19:20] max_ramp_up_with_unit_commitment[ccgt,2030,1,21:21] -1
-    flow[(ccgt,demand),2030,1,19:20] max_output_flow_during_start_up[ccgt,2030,1,19:20] 1
-    flow[(ccgt,demand),2030,1,19:20] max_output_flow_during_shut_down[ccgt,2030,1,21:21] 1
-    flow[(ccgt,demand),2030,1,19:20] min_output_flow_with_unit_commitment[ccgt,2030,1,19:20] 1
-    flow[(ccgt,demand),2030,1,19:20] max_ramp_down_with_unit_commitment[ccgt,2030,1,19:20] 1
-    flow[(ccgt,demand),2030,1,19:20] max_ramp_down_with_unit_commitment[ccgt,2030,1,21:21] -1
-    flow[(ccgt,demand),2030,1,19:20] consumer_balance[demand,2030,1,19:19] 1
-    flow[(ccgt,demand),2030,1,19:20] consumer_balance[demand,2030,1,20:20] 1
-    flow[(ccgt,demand),2030,1,19:20] conversion_balance[ccgt,2030,1,19:20] -2
-    flow[(ccgt,demand),2030,1,19:20] OBJ 36.5
-    flow[(ccgt,demand),2030,1,21:22] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,21:22] 1
-    flow[(ccgt,demand),2030,1,21:22] max_output_flow_with_unit_commitment[ccgt,2030,1,21:21] 1
-    flow[(ccgt,demand),2030,1,21:22] max_output_flow_with_unit_commitment[ccgt,2030,1,22:22] 1
-    flow[(ccgt,demand),2030,1,21:22] max_ramp_up_with_unit_commitment[ccgt,2030,1,21:21] 1
-    flow[(ccgt,demand),2030,1,21:22] max_ramp_up_with_unit_commitment[ccgt,2030,1,23:24] -1
-    flow[(ccgt,demand),2030,1,21:22] max_output_flow_during_start_up[ccgt,2030,1,21:21] 1
-    flow[(ccgt,demand),2030,1,21:22] max_output_flow_during_start_up[ccgt,2030,1,22:22] 1
-    flow[(ccgt,demand),2030,1,21:22] max_output_flow_during_shut_down[ccgt,2030,1,22:22] 1
-    flow[(ccgt,demand),2030,1,21:22] max_output_flow_during_shut_down[ccgt,2030,1,23:24] 1
-    flow[(ccgt,demand),2030,1,21:22] min_output_flow_with_unit_commitment[ccgt,2030,1,21:21] 1
-    flow[(ccgt,demand),2030,1,21:22] min_output_flow_with_unit_commitment[ccgt,2030,1,22:22] 1
-    flow[(ccgt,demand),2030,1,21:22] max_ramp_down_with_unit_commitment[ccgt,2030,1,21:21] 1
-    flow[(ccgt,demand),2030,1,21:22] max_ramp_down_with_unit_commitment[ccgt,2030,1,23:24] -1
-    flow[(ccgt,demand),2030,1,21:22] consumer_balance[demand,2030,1,21:21] 1
-    flow[(ccgt,demand),2030,1,21:22] consumer_balance[demand,2030,1,22:22] 1
-    flow[(ccgt,demand),2030,1,21:22] conversion_balance[ccgt,2030,1,21:22] -2
-    flow[(ccgt,demand),2030,1,21:22] OBJ 36.5
-    flow[(ccgt,demand),2030,1,23:24] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,23:24] 1
-    flow[(ccgt,demand),2030,1,23:24] max_output_flow_with_unit_commitment[ccgt,2030,1,23:24] 1
-    flow[(ccgt,demand),2030,1,23:24] max_ramp_up_with_unit_commitment[ccgt,2030,1,23:24] 1
-    flow[(ccgt,demand),2030,1,23:24] max_output_flow_during_start_up[ccgt,2030,1,23:24] 1
-    flow[(ccgt,demand),2030,1,23:24] min_output_flow_with_unit_commitment[ccgt,2030,1,23:24] 1
-    flow[(ccgt,demand),2030,1,23:24] max_ramp_down_with_unit_commitment[ccgt,2030,1,23:24] 1
-    flow[(ccgt,demand),2030,1,23:24] consumer_balance[demand,2030,1,23:23] 1
-    flow[(ccgt,demand),2030,1,23:24] consumer_balance[demand,2030,1,24:24] 1
-    flow[(ccgt,demand),2030,1,23:24] conversion_balance[ccgt,2030,1,23:24] -2
-    flow[(ccgt,demand),2030,1,23:24] OBJ 36.5
+    flow[(ens,demand),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,1:1] 1
+    flow[(ens,demand),2030,1,1:1] consumer_balance[demand,2030,1,1:1] 1
+    flow[(ens,demand),2030,1,1:1] OBJ 182.5
+    flow[(ens,demand),2030,1,2:2] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,2:2] 1
+    flow[(ens,demand),2030,1,2:2] consumer_balance[demand,2030,1,2:2] 1
+    flow[(ens,demand),2030,1,2:2] OBJ 182.5
+    flow[(ens,demand),2030,1,3:3] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,3:3] 1
+    flow[(ens,demand),2030,1,3:3] consumer_balance[demand,2030,1,3:3] 1
+    flow[(ens,demand),2030,1,3:3] OBJ 182.5
+    flow[(ens,demand),2030,1,4:4] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,4:4] 1
+    flow[(ens,demand),2030,1,4:4] consumer_balance[demand,2030,1,4:4] 1
+    flow[(ens,demand),2030,1,4:4] OBJ 182.5
+    flow[(ens,demand),2030,1,5:5] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,5:5] 1
+    flow[(ens,demand),2030,1,5:5] consumer_balance[demand,2030,1,5:5] 1
+    flow[(ens,demand),2030,1,5:5] OBJ 182.5
+    flow[(ens,demand),2030,1,6:6] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,6:6] 1
+    flow[(ens,demand),2030,1,6:6] consumer_balance[demand,2030,1,6:6] 1
+    flow[(ens,demand),2030,1,6:6] OBJ 182.5
+    flow[(ens,demand),2030,1,7:7] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,7:7] 1
+    flow[(ens,demand),2030,1,7:7] consumer_balance[demand,2030,1,7:7] 1
+    flow[(ens,demand),2030,1,7:7] OBJ 182.5
+    flow[(ens,demand),2030,1,8:8] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,8:8] 1
+    flow[(ens,demand),2030,1,8:8] consumer_balance[demand,2030,1,8:8] 1
+    flow[(ens,demand),2030,1,8:8] OBJ 182.5
+    flow[(ens,demand),2030,1,9:9] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,9:9] 1
+    flow[(ens,demand),2030,1,9:9] consumer_balance[demand,2030,1,9:9] 1
+    flow[(ens,demand),2030,1,9:9] OBJ 182.5
+    flow[(ens,demand),2030,1,10:10] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,10:10] 1
+    flow[(ens,demand),2030,1,10:10] consumer_balance[demand,2030,1,10:10] 1
+    flow[(ens,demand),2030,1,10:10] OBJ 182.5
+    flow[(ens,demand),2030,1,11:11] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,11:11] 1
+    flow[(ens,demand),2030,1,11:11] consumer_balance[demand,2030,1,11:11] 1
+    flow[(ens,demand),2030,1,11:11] OBJ 182.5
+    flow[(ens,demand),2030,1,12:12] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,12:12] 1
+    flow[(ens,demand),2030,1,12:12] consumer_balance[demand,2030,1,12:12] 1
+    flow[(ens,demand),2030,1,12:12] OBJ 182.5
+    flow[(ens,demand),2030,1,13:13] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,13:13] 1
+    flow[(ens,demand),2030,1,13:13] consumer_balance[demand,2030,1,13:13] 1
+    flow[(ens,demand),2030,1,13:13] OBJ 182.5
+    flow[(ens,demand),2030,1,14:14] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,14:14] 1
+    flow[(ens,demand),2030,1,14:14] consumer_balance[demand,2030,1,14:14] 1
+    flow[(ens,demand),2030,1,14:14] OBJ 182.5
+    flow[(ens,demand),2030,1,15:15] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,15:15] 1
+    flow[(ens,demand),2030,1,15:15] consumer_balance[demand,2030,1,15:15] 1
+    flow[(ens,demand),2030,1,15:15] OBJ 182.5
+    flow[(ens,demand),2030,1,16:16] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,16:16] 1
+    flow[(ens,demand),2030,1,16:16] consumer_balance[demand,2030,1,16:16] 1
+    flow[(ens,demand),2030,1,16:16] OBJ 182.5
+    flow[(ens,demand),2030,1,17:17] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,17:17] 1
+    flow[(ens,demand),2030,1,17:17] consumer_balance[demand,2030,1,17:17] 1
+    flow[(ens,demand),2030,1,17:17] OBJ 182.5
+    flow[(ens,demand),2030,1,18:18] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,18:18] 1
+    flow[(ens,demand),2030,1,18:18] consumer_balance[demand,2030,1,18:18] 1
+    flow[(ens,demand),2030,1,18:18] OBJ 182.5
+    flow[(ens,demand),2030,1,19:19] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,19:19] 1
+    flow[(ens,demand),2030,1,19:19] consumer_balance[demand,2030,1,19:19] 1
+    flow[(ens,demand),2030,1,19:19] OBJ 182.5
+    flow[(ens,demand),2030,1,20:20] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,20:20] 1
+    flow[(ens,demand),2030,1,20:20] consumer_balance[demand,2030,1,20:20] 1
+    flow[(ens,demand),2030,1,20:20] OBJ 182.5
+    flow[(ens,demand),2030,1,21:21] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,21:21] 1
+    flow[(ens,demand),2030,1,21:21] consumer_balance[demand,2030,1,21:21] 1
+    flow[(ens,demand),2030,1,21:21] OBJ 182.5
+    flow[(ens,demand),2030,1,22:22] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,22:22] 1
+    flow[(ens,demand),2030,1,22:22] consumer_balance[demand,2030,1,22:22] 1
+    flow[(ens,demand),2030,1,22:22] OBJ 182.5
+    flow[(ens,demand),2030,1,23:23] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,23:23] 1
+    flow[(ens,demand),2030,1,23:23] consumer_balance[demand,2030,1,23:23] 1
+    flow[(ens,demand),2030,1,23:23] OBJ 182.5
+    flow[(ens,demand),2030,1,24:24] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,24:24] 1
+    flow[(ens,demand),2030,1,24:24] consumer_balance[demand,2030,1,24:24] 1
+    flow[(ens,demand),2030,1,24:24] OBJ 182.5
     flow[(gas,ccgt),2030,1,1:2] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,1:1] 1
     flow[(gas,ccgt),2030,1,1:2] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,2:2] 1
     flow[(gas,ccgt),2030,1,1:2] max_ramp_up_without_unit_commitment[gas,2030,1,3:3] -1
@@ -836,218 +742,6 @@ COLUMNS
     flow[(gas,ccgt),2030,1,23:24] max_ramp_up_without_unit_commitment[gas,2030,1,23:23] 1
     flow[(gas,ccgt),2030,1,23:24] max_ramp_down_without_unit_commitment[gas,2030,1,23:23] 1
     flow[(gas,ccgt),2030,1,23:24] conversion_balance[ccgt,2030,1,23:24] 1
-    flow[(wind,demand),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,1:1] 1
-    flow[(wind,demand),2030,1,1:1] consumer_balance[demand,2030,1,1:1] 1
-    flow[(wind,demand),2030,1,1:1] OBJ 0.365
-    flow[(wind,demand),2030,1,2:2] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,2:2] 1
-    flow[(wind,demand),2030,1,2:2] consumer_balance[demand,2030,1,2:2] 1
-    flow[(wind,demand),2030,1,2:2] OBJ 0.365
-    flow[(wind,demand),2030,1,3:3] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,3:3] 1
-    flow[(wind,demand),2030,1,3:3] consumer_balance[demand,2030,1,3:3] 1
-    flow[(wind,demand),2030,1,3:3] OBJ 0.365
-    flow[(wind,demand),2030,1,4:4] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,4:4] 1
-    flow[(wind,demand),2030,1,4:4] consumer_balance[demand,2030,1,4:4] 1
-    flow[(wind,demand),2030,1,4:4] OBJ 0.365
-    flow[(wind,demand),2030,1,5:5] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,5:5] 1
-    flow[(wind,demand),2030,1,5:5] consumer_balance[demand,2030,1,5:5] 1
-    flow[(wind,demand),2030,1,5:5] OBJ 0.365
-    flow[(wind,demand),2030,1,6:6] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,6:6] 1
-    flow[(wind,demand),2030,1,6:6] consumer_balance[demand,2030,1,6:6] 1
-    flow[(wind,demand),2030,1,6:6] OBJ 0.365
-    flow[(wind,demand),2030,1,7:7] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,7:7] 1
-    flow[(wind,demand),2030,1,7:7] consumer_balance[demand,2030,1,7:7] 1
-    flow[(wind,demand),2030,1,7:7] OBJ 0.365
-    flow[(wind,demand),2030,1,8:8] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,8:8] 1
-    flow[(wind,demand),2030,1,8:8] consumer_balance[demand,2030,1,8:8] 1
-    flow[(wind,demand),2030,1,8:8] OBJ 0.365
-    flow[(wind,demand),2030,1,9:9] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,9:9] 1
-    flow[(wind,demand),2030,1,9:9] consumer_balance[demand,2030,1,9:9] 1
-    flow[(wind,demand),2030,1,9:9] OBJ 0.365
-    flow[(wind,demand),2030,1,10:10] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,10:10] 1
-    flow[(wind,demand),2030,1,10:10] consumer_balance[demand,2030,1,10:10] 1
-    flow[(wind,demand),2030,1,10:10] OBJ 0.365
-    flow[(wind,demand),2030,1,11:11] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,11:11] 1
-    flow[(wind,demand),2030,1,11:11] consumer_balance[demand,2030,1,11:11] 1
-    flow[(wind,demand),2030,1,11:11] OBJ 0.365
-    flow[(wind,demand),2030,1,12:12] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,12:12] 1
-    flow[(wind,demand),2030,1,12:12] consumer_balance[demand,2030,1,12:12] 1
-    flow[(wind,demand),2030,1,12:12] OBJ 0.365
-    flow[(wind,demand),2030,1,13:13] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,13:13] 1
-    flow[(wind,demand),2030,1,13:13] consumer_balance[demand,2030,1,13:13] 1
-    flow[(wind,demand),2030,1,13:13] OBJ 0.365
-    flow[(wind,demand),2030,1,14:14] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,14:14] 1
-    flow[(wind,demand),2030,1,14:14] consumer_balance[demand,2030,1,14:14] 1
-    flow[(wind,demand),2030,1,14:14] OBJ 0.365
-    flow[(wind,demand),2030,1,15:15] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,15:15] 1
-    flow[(wind,demand),2030,1,15:15] consumer_balance[demand,2030,1,15:15] 1
-    flow[(wind,demand),2030,1,15:15] OBJ 0.365
-    flow[(wind,demand),2030,1,16:16] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,16:16] 1
-    flow[(wind,demand),2030,1,16:16] consumer_balance[demand,2030,1,16:16] 1
-    flow[(wind,demand),2030,1,16:16] OBJ 0.365
-    flow[(wind,demand),2030,1,17:17] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,17:17] 1
-    flow[(wind,demand),2030,1,17:17] consumer_balance[demand,2030,1,17:17] 1
-    flow[(wind,demand),2030,1,17:17] OBJ 0.365
-    flow[(wind,demand),2030,1,18:18] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,18:18] 1
-    flow[(wind,demand),2030,1,18:18] consumer_balance[demand,2030,1,18:18] 1
-    flow[(wind,demand),2030,1,18:18] OBJ 0.365
-    flow[(wind,demand),2030,1,19:19] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,19:19] 1
-    flow[(wind,demand),2030,1,19:19] consumer_balance[demand,2030,1,19:19] 1
-    flow[(wind,demand),2030,1,19:19] OBJ 0.365
-    flow[(wind,demand),2030,1,20:20] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,20:20] 1
-    flow[(wind,demand),2030,1,20:20] consumer_balance[demand,2030,1,20:20] 1
-    flow[(wind,demand),2030,1,20:20] OBJ 0.365
-    flow[(wind,demand),2030,1,21:21] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,21:21] 1
-    flow[(wind,demand),2030,1,21:21] consumer_balance[demand,2030,1,21:21] 1
-    flow[(wind,demand),2030,1,21:21] OBJ 0.365
-    flow[(wind,demand),2030,1,22:22] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,22:22] 1
-    flow[(wind,demand),2030,1,22:22] consumer_balance[demand,2030,1,22:22] 1
-    flow[(wind,demand),2030,1,22:22] OBJ 0.365
-    flow[(wind,demand),2030,1,23:23] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,23:23] 1
-    flow[(wind,demand),2030,1,23:23] consumer_balance[demand,2030,1,23:23] 1
-    flow[(wind,demand),2030,1,23:23] OBJ 0.365
-    flow[(wind,demand),2030,1,24:24] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,24:24] 1
-    flow[(wind,demand),2030,1,24:24] consumer_balance[demand,2030,1,24:24] 1
-    flow[(wind,demand),2030,1,24:24] OBJ 0.365
-    flow[(gas,ocgt),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,1:1] 1
-    flow[(gas,ocgt),2030,1,1:1] max_ramp_up_without_unit_commitment[gas,2030,1,2:2] -1
-    flow[(gas,ocgt),2030,1,1:1] max_ramp_down_without_unit_commitment[gas,2030,1,2:2] -1
-    flow[(gas,ocgt),2030,1,1:1] conversion_balance[ocgt,2030,1,1:1] 0.45
-    flow[(gas,ocgt),2030,1,2:2] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,2:2] 1
-    flow[(gas,ocgt),2030,1,2:2] max_ramp_up_without_unit_commitment[gas,2030,1,2:2] 1
-    flow[(gas,ocgt),2030,1,2:2] max_ramp_up_without_unit_commitment[gas,2030,1,3:3] -1
-    flow[(gas,ocgt),2030,1,2:2] max_ramp_down_without_unit_commitment[gas,2030,1,2:2] 1
-    flow[(gas,ocgt),2030,1,2:2] max_ramp_down_without_unit_commitment[gas,2030,1,3:3] -1
-    flow[(gas,ocgt),2030,1,2:2] conversion_balance[ocgt,2030,1,2:2] 0.45
-    flow[(gas,ocgt),2030,1,3:3] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,3:3] 1
-    flow[(gas,ocgt),2030,1,3:3] max_ramp_up_without_unit_commitment[gas,2030,1,3:3] 1
-    flow[(gas,ocgt),2030,1,3:3] max_ramp_up_without_unit_commitment[gas,2030,1,4:4] -1
-    flow[(gas,ocgt),2030,1,3:3] max_ramp_down_without_unit_commitment[gas,2030,1,3:3] 1
-    flow[(gas,ocgt),2030,1,3:3] max_ramp_down_without_unit_commitment[gas,2030,1,4:4] -1
-    flow[(gas,ocgt),2030,1,3:3] conversion_balance[ocgt,2030,1,3:3] 0.45
-    flow[(gas,ocgt),2030,1,4:4] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,4:4] 1
-    flow[(gas,ocgt),2030,1,4:4] max_ramp_up_without_unit_commitment[gas,2030,1,4:4] 1
-    flow[(gas,ocgt),2030,1,4:4] max_ramp_up_without_unit_commitment[gas,2030,1,5:5] -1
-    flow[(gas,ocgt),2030,1,4:4] max_ramp_down_without_unit_commitment[gas,2030,1,4:4] 1
-    flow[(gas,ocgt),2030,1,4:4] max_ramp_down_without_unit_commitment[gas,2030,1,5:5] -1
-    flow[(gas,ocgt),2030,1,4:4] conversion_balance[ocgt,2030,1,4:4] 0.45
-    flow[(gas,ocgt),2030,1,5:5] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,5:5] 1
-    flow[(gas,ocgt),2030,1,5:5] max_ramp_up_without_unit_commitment[gas,2030,1,5:5] 1
-    flow[(gas,ocgt),2030,1,5:5] max_ramp_up_without_unit_commitment[gas,2030,1,6:6] -1
-    flow[(gas,ocgt),2030,1,5:5] max_ramp_down_without_unit_commitment[gas,2030,1,5:5] 1
-    flow[(gas,ocgt),2030,1,5:5] max_ramp_down_without_unit_commitment[gas,2030,1,6:6] -1
-    flow[(gas,ocgt),2030,1,5:5] conversion_balance[ocgt,2030,1,5:5] 0.45
-    flow[(gas,ocgt),2030,1,6:6] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,6:6] 1
-    flow[(gas,ocgt),2030,1,6:6] max_ramp_up_without_unit_commitment[gas,2030,1,6:6] 1
-    flow[(gas,ocgt),2030,1,6:6] max_ramp_up_without_unit_commitment[gas,2030,1,7:7] -1
-    flow[(gas,ocgt),2030,1,6:6] max_ramp_down_without_unit_commitment[gas,2030,1,6:6] 1
-    flow[(gas,ocgt),2030,1,6:6] max_ramp_down_without_unit_commitment[gas,2030,1,7:7] -1
-    flow[(gas,ocgt),2030,1,6:6] conversion_balance[ocgt,2030,1,6:6] 0.45
-    flow[(gas,ocgt),2030,1,7:7] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,7:7] 1
-    flow[(gas,ocgt),2030,1,7:7] max_ramp_up_without_unit_commitment[gas,2030,1,7:7] 1
-    flow[(gas,ocgt),2030,1,7:7] max_ramp_up_without_unit_commitment[gas,2030,1,8:8] -1
-    flow[(gas,ocgt),2030,1,7:7] max_ramp_down_without_unit_commitment[gas,2030,1,7:7] 1
-    flow[(gas,ocgt),2030,1,7:7] max_ramp_down_without_unit_commitment[gas,2030,1,8:8] -1
-    flow[(gas,ocgt),2030,1,7:7] conversion_balance[ocgt,2030,1,7:7] 0.45
-    flow[(gas,ocgt),2030,1,8:8] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,8:8] 1
-    flow[(gas,ocgt),2030,1,8:8] max_ramp_up_without_unit_commitment[gas,2030,1,8:8] 1
-    flow[(gas,ocgt),2030,1,8:8] max_ramp_up_without_unit_commitment[gas,2030,1,9:9] -1
-    flow[(gas,ocgt),2030,1,8:8] max_ramp_down_without_unit_commitment[gas,2030,1,8:8] 1
-    flow[(gas,ocgt),2030,1,8:8] max_ramp_down_without_unit_commitment[gas,2030,1,9:9] -1
-    flow[(gas,ocgt),2030,1,8:8] conversion_balance[ocgt,2030,1,8:8] 0.45
-    flow[(gas,ocgt),2030,1,9:9] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,9:9] 1
-    flow[(gas,ocgt),2030,1,9:9] max_ramp_up_without_unit_commitment[gas,2030,1,9:9] 1
-    flow[(gas,ocgt),2030,1,9:9] max_ramp_up_without_unit_commitment[gas,2030,1,10:10] -1
-    flow[(gas,ocgt),2030,1,9:9] max_ramp_down_without_unit_commitment[gas,2030,1,9:9] 1
-    flow[(gas,ocgt),2030,1,9:9] max_ramp_down_without_unit_commitment[gas,2030,1,10:10] -1
-    flow[(gas,ocgt),2030,1,9:9] conversion_balance[ocgt,2030,1,9:9] 0.45
-    flow[(gas,ocgt),2030,1,10:10] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,10:10] 1
-    flow[(gas,ocgt),2030,1,10:10] max_ramp_up_without_unit_commitment[gas,2030,1,10:10] 1
-    flow[(gas,ocgt),2030,1,10:10] max_ramp_up_without_unit_commitment[gas,2030,1,11:11] -1
-    flow[(gas,ocgt),2030,1,10:10] max_ramp_down_without_unit_commitment[gas,2030,1,10:10] 1
-    flow[(gas,ocgt),2030,1,10:10] max_ramp_down_without_unit_commitment[gas,2030,1,11:11] -1
-    flow[(gas,ocgt),2030,1,10:10] conversion_balance[ocgt,2030,1,10:10] 0.45
-    flow[(gas,ocgt),2030,1,11:11] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,11:11] 1
-    flow[(gas,ocgt),2030,1,11:11] max_ramp_up_without_unit_commitment[gas,2030,1,11:11] 1
-    flow[(gas,ocgt),2030,1,11:11] max_ramp_up_without_unit_commitment[gas,2030,1,12:12] -1
-    flow[(gas,ocgt),2030,1,11:11] max_ramp_down_without_unit_commitment[gas,2030,1,11:11] 1
-    flow[(gas,ocgt),2030,1,11:11] max_ramp_down_without_unit_commitment[gas,2030,1,12:12] -1
-    flow[(gas,ocgt),2030,1,11:11] conversion_balance[ocgt,2030,1,11:11] 0.45
-    flow[(gas,ocgt),2030,1,12:12] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,12:12] 1
-    flow[(gas,ocgt),2030,1,12:12] max_ramp_up_without_unit_commitment[gas,2030,1,12:12] 1
-    flow[(gas,ocgt),2030,1,12:12] max_ramp_up_without_unit_commitment[gas,2030,1,13:13] -1
-    flow[(gas,ocgt),2030,1,12:12] max_ramp_down_without_unit_commitment[gas,2030,1,12:12] 1
-    flow[(gas,ocgt),2030,1,12:12] max_ramp_down_without_unit_commitment[gas,2030,1,13:13] -1
-    flow[(gas,ocgt),2030,1,12:12] conversion_balance[ocgt,2030,1,12:12] 0.45
-    flow[(gas,ocgt),2030,1,13:13] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,13:13] 1
-    flow[(gas,ocgt),2030,1,13:13] max_ramp_up_without_unit_commitment[gas,2030,1,13:13] 1
-    flow[(gas,ocgt),2030,1,13:13] max_ramp_up_without_unit_commitment[gas,2030,1,14:14] -1
-    flow[(gas,ocgt),2030,1,13:13] max_ramp_down_without_unit_commitment[gas,2030,1,13:13] 1
-    flow[(gas,ocgt),2030,1,13:13] max_ramp_down_without_unit_commitment[gas,2030,1,14:14] -1
-    flow[(gas,ocgt),2030,1,13:13] conversion_balance[ocgt,2030,1,13:13] 0.45
-    flow[(gas,ocgt),2030,1,14:14] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,14:14] 1
-    flow[(gas,ocgt),2030,1,14:14] max_ramp_up_without_unit_commitment[gas,2030,1,14:14] 1
-    flow[(gas,ocgt),2030,1,14:14] max_ramp_up_without_unit_commitment[gas,2030,1,15:15] -1
-    flow[(gas,ocgt),2030,1,14:14] max_ramp_down_without_unit_commitment[gas,2030,1,14:14] 1
-    flow[(gas,ocgt),2030,1,14:14] max_ramp_down_without_unit_commitment[gas,2030,1,15:15] -1
-    flow[(gas,ocgt),2030,1,14:14] conversion_balance[ocgt,2030,1,14:14] 0.45
-    flow[(gas,ocgt),2030,1,15:15] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,15:15] 1
-    flow[(gas,ocgt),2030,1,15:15] max_ramp_up_without_unit_commitment[gas,2030,1,15:15] 1
-    flow[(gas,ocgt),2030,1,15:15] max_ramp_up_without_unit_commitment[gas,2030,1,16:16] -1
-    flow[(gas,ocgt),2030,1,15:15] max_ramp_down_without_unit_commitment[gas,2030,1,15:15] 1
-    flow[(gas,ocgt),2030,1,15:15] max_ramp_down_without_unit_commitment[gas,2030,1,16:16] -1
-    flow[(gas,ocgt),2030,1,15:15] conversion_balance[ocgt,2030,1,15:15] 0.45
-    flow[(gas,ocgt),2030,1,16:16] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,16:16] 1
-    flow[(gas,ocgt),2030,1,16:16] max_ramp_up_without_unit_commitment[gas,2030,1,16:16] 1
-    flow[(gas,ocgt),2030,1,16:16] max_ramp_up_without_unit_commitment[gas,2030,1,17:17] -1
-    flow[(gas,ocgt),2030,1,16:16] max_ramp_down_without_unit_commitment[gas,2030,1,16:16] 1
-    flow[(gas,ocgt),2030,1,16:16] max_ramp_down_without_unit_commitment[gas,2030,1,17:17] -1
-    flow[(gas,ocgt),2030,1,16:16] conversion_balance[ocgt,2030,1,16:16] 0.45
-    flow[(gas,ocgt),2030,1,17:17] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,17:17] 1
-    flow[(gas,ocgt),2030,1,17:17] max_ramp_up_without_unit_commitment[gas,2030,1,17:17] 1
-    flow[(gas,ocgt),2030,1,17:17] max_ramp_up_without_unit_commitment[gas,2030,1,18:18] -1
-    flow[(gas,ocgt),2030,1,17:17] max_ramp_down_without_unit_commitment[gas,2030,1,17:17] 1
-    flow[(gas,ocgt),2030,1,17:17] max_ramp_down_without_unit_commitment[gas,2030,1,18:18] -1
-    flow[(gas,ocgt),2030,1,17:17] conversion_balance[ocgt,2030,1,17:17] 0.45
-    flow[(gas,ocgt),2030,1,18:18] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,18:18] 1
-    flow[(gas,ocgt),2030,1,18:18] max_ramp_up_without_unit_commitment[gas,2030,1,18:18] 1
-    flow[(gas,ocgt),2030,1,18:18] max_ramp_up_without_unit_commitment[gas,2030,1,19:19] -1
-    flow[(gas,ocgt),2030,1,18:18] max_ramp_down_without_unit_commitment[gas,2030,1,18:18] 1
-    flow[(gas,ocgt),2030,1,18:18] max_ramp_down_without_unit_commitment[gas,2030,1,19:19] -1
-    flow[(gas,ocgt),2030,1,18:18] conversion_balance[ocgt,2030,1,18:18] 0.45
-    flow[(gas,ocgt),2030,1,19:19] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,19:19] 1
-    flow[(gas,ocgt),2030,1,19:19] max_ramp_up_without_unit_commitment[gas,2030,1,19:19] 1
-    flow[(gas,ocgt),2030,1,19:19] max_ramp_up_without_unit_commitment[gas,2030,1,20:20] -1
-    flow[(gas,ocgt),2030,1,19:19] max_ramp_down_without_unit_commitment[gas,2030,1,19:19] 1
-    flow[(gas,ocgt),2030,1,19:19] max_ramp_down_without_unit_commitment[gas,2030,1,20:20] -1
-    flow[(gas,ocgt),2030,1,19:19] conversion_balance[ocgt,2030,1,19:19] 0.45
-    flow[(gas,ocgt),2030,1,20:20] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,20:20] 1
-    flow[(gas,ocgt),2030,1,20:20] max_ramp_up_without_unit_commitment[gas,2030,1,20:20] 1
-    flow[(gas,ocgt),2030,1,20:20] max_ramp_up_without_unit_commitment[gas,2030,1,21:21] -1
-    flow[(gas,ocgt),2030,1,20:20] max_ramp_down_without_unit_commitment[gas,2030,1,20:20] 1
-    flow[(gas,ocgt),2030,1,20:20] max_ramp_down_without_unit_commitment[gas,2030,1,21:21] -1
-    flow[(gas,ocgt),2030,1,20:20] conversion_balance[ocgt,2030,1,20:20] 0.45
-    flow[(gas,ocgt),2030,1,21:21] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,21:21] 1
-    flow[(gas,ocgt),2030,1,21:21] max_ramp_up_without_unit_commitment[gas,2030,1,21:21] 1
-    flow[(gas,ocgt),2030,1,21:21] max_ramp_up_without_unit_commitment[gas,2030,1,22:22] -1
-    flow[(gas,ocgt),2030,1,21:21] max_ramp_down_without_unit_commitment[gas,2030,1,21:21] 1
-    flow[(gas,ocgt),2030,1,21:21] max_ramp_down_without_unit_commitment[gas,2030,1,22:22] -1
-    flow[(gas,ocgt),2030,1,21:21] conversion_balance[ocgt,2030,1,21:21] 0.45
-    flow[(gas,ocgt),2030,1,22:22] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,22:22] 1
-    flow[(gas,ocgt),2030,1,22:22] max_ramp_up_without_unit_commitment[gas,2030,1,22:22] 1
-    flow[(gas,ocgt),2030,1,22:22] max_ramp_up_without_unit_commitment[gas,2030,1,23:23] -1
-    flow[(gas,ocgt),2030,1,22:22] max_ramp_down_without_unit_commitment[gas,2030,1,22:22] 1
-    flow[(gas,ocgt),2030,1,22:22] max_ramp_down_without_unit_commitment[gas,2030,1,23:23] -1
-    flow[(gas,ocgt),2030,1,22:22] conversion_balance[ocgt,2030,1,22:22] 0.45
-    flow[(gas,ocgt),2030,1,23:23] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,23:23] 1
-    flow[(gas,ocgt),2030,1,23:23] max_ramp_up_without_unit_commitment[gas,2030,1,23:23] 1
-    flow[(gas,ocgt),2030,1,23:23] max_ramp_up_without_unit_commitment[gas,2030,1,24:24] -1
-    flow[(gas,ocgt),2030,1,23:23] max_ramp_down_without_unit_commitment[gas,2030,1,23:23] 1
-    flow[(gas,ocgt),2030,1,23:23] max_ramp_down_without_unit_commitment[gas,2030,1,24:24] -1
-    flow[(gas,ocgt),2030,1,23:23] conversion_balance[ocgt,2030,1,23:23] 0.45
-    flow[(gas,ocgt),2030,1,24:24] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,24:24] 1
-    flow[(gas,ocgt),2030,1,24:24] max_ramp_up_without_unit_commitment[gas,2030,1,24:24] 1
-    flow[(gas,ocgt),2030,1,24:24] max_ramp_down_without_unit_commitment[gas,2030,1,24:24] 1
-    flow[(gas,ocgt),2030,1,24:24] conversion_balance[ocgt,2030,1,24:24] 0.45
     flow[(ocgt,demand),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[ocgt,2030,1,1:1] 1
     flow[(ocgt,demand),2030,1,1:1] max_output_flow_with_unit_commitment[ocgt,2030,1,1:1] 1
     flow[(ocgt,demand),2030,1,1:1] min_output_flow_with_unit_commitment[ocgt,2030,1,1:1] 1
@@ -1194,9 +888,12 @@ COLUMNS
     flow[(ocgt,demand),2030,1,24:24] OBJ 25.55
     flow[(smr,demand),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[smr,2030,1,1:1] 1
     flow[(smr,demand),2030,1,1:1] max_output_flow_with_unit_commitment[smr,2030,1,1:1] 1
+    flow[(smr,demand),2030,1,1:1] max_ramp_up_with_unit_commitment[smr,2030,1,1:1] 1
     flow[(smr,demand),2030,1,1:1] max_ramp_up_with_unit_commitment[smr,2030,1,2:2] -1
+    flow[(smr,demand),2030,1,1:1] max_output_flow_during_start_up[smr,2030,1,1:1] 1
     flow[(smr,demand),2030,1,1:1] max_output_flow_during_shut_down[smr,2030,1,2:2] 1
     flow[(smr,demand),2030,1,1:1] min_output_flow_with_unit_commitment[smr,2030,1,1:1] 1
+    flow[(smr,demand),2030,1,1:1] max_ramp_down_with_unit_commitment[smr,2030,1,1:1] 1
     flow[(smr,demand),2030,1,1:1] max_ramp_down_with_unit_commitment[smr,2030,1,2:2] -1
     flow[(smr,demand),2030,1,1:1] consumer_balance[demand,2030,1,1:1] 1
     flow[(smr,demand),2030,1,1:1] OBJ 3.65
@@ -1444,12 +1141,399 @@ COLUMNS
     flow[(smr,demand),2030,1,23:23] OBJ 3.65
     flow[(smr,demand),2030,1,24:24] max_output_flows_limit_aggregated_vintage_method[smr,2030,1,24:24] 1
     flow[(smr,demand),2030,1,24:24] max_output_flow_with_unit_commitment[smr,2030,1,24:24] 1
+    flow[(smr,demand),2030,1,24:24] max_ramp_up_with_unit_commitment[smr,2030,1,1:1] -1
     flow[(smr,demand),2030,1,24:24] max_ramp_up_with_unit_commitment[smr,2030,1,24:24] 1
     flow[(smr,demand),2030,1,24:24] max_output_flow_during_start_up[smr,2030,1,24:24] 1
+    flow[(smr,demand),2030,1,24:24] max_output_flow_during_shut_down[smr,2030,1,1:1] 1
     flow[(smr,demand),2030,1,24:24] min_output_flow_with_unit_commitment[smr,2030,1,24:24] 1
+    flow[(smr,demand),2030,1,24:24] max_ramp_down_with_unit_commitment[smr,2030,1,1:1] -1
     flow[(smr,demand),2030,1,24:24] max_ramp_down_with_unit_commitment[smr,2030,1,24:24] 1
     flow[(smr,demand),2030,1,24:24] consumer_balance[demand,2030,1,24:24] 1
     flow[(smr,demand),2030,1,24:24] OBJ 3.65
+    flow[(gas,ocgt),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,1:1] 1
+    flow[(gas,ocgt),2030,1,1:1] max_ramp_up_without_unit_commitment[gas,2030,1,2:2] -1
+    flow[(gas,ocgt),2030,1,1:1] max_ramp_down_without_unit_commitment[gas,2030,1,2:2] -1
+    flow[(gas,ocgt),2030,1,1:1] conversion_balance[ocgt,2030,1,1:1] 0.45
+    flow[(gas,ocgt),2030,1,2:2] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,2:2] 1
+    flow[(gas,ocgt),2030,1,2:2] max_ramp_up_without_unit_commitment[gas,2030,1,2:2] 1
+    flow[(gas,ocgt),2030,1,2:2] max_ramp_up_without_unit_commitment[gas,2030,1,3:3] -1
+    flow[(gas,ocgt),2030,1,2:2] max_ramp_down_without_unit_commitment[gas,2030,1,2:2] 1
+    flow[(gas,ocgt),2030,1,2:2] max_ramp_down_without_unit_commitment[gas,2030,1,3:3] -1
+    flow[(gas,ocgt),2030,1,2:2] conversion_balance[ocgt,2030,1,2:2] 0.45
+    flow[(gas,ocgt),2030,1,3:3] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,3:3] 1
+    flow[(gas,ocgt),2030,1,3:3] max_ramp_up_without_unit_commitment[gas,2030,1,3:3] 1
+    flow[(gas,ocgt),2030,1,3:3] max_ramp_up_without_unit_commitment[gas,2030,1,4:4] -1
+    flow[(gas,ocgt),2030,1,3:3] max_ramp_down_without_unit_commitment[gas,2030,1,3:3] 1
+    flow[(gas,ocgt),2030,1,3:3] max_ramp_down_without_unit_commitment[gas,2030,1,4:4] -1
+    flow[(gas,ocgt),2030,1,3:3] conversion_balance[ocgt,2030,1,3:3] 0.45
+    flow[(gas,ocgt),2030,1,4:4] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,4:4] 1
+    flow[(gas,ocgt),2030,1,4:4] max_ramp_up_without_unit_commitment[gas,2030,1,4:4] 1
+    flow[(gas,ocgt),2030,1,4:4] max_ramp_up_without_unit_commitment[gas,2030,1,5:5] -1
+    flow[(gas,ocgt),2030,1,4:4] max_ramp_down_without_unit_commitment[gas,2030,1,4:4] 1
+    flow[(gas,ocgt),2030,1,4:4] max_ramp_down_without_unit_commitment[gas,2030,1,5:5] -1
+    flow[(gas,ocgt),2030,1,4:4] conversion_balance[ocgt,2030,1,4:4] 0.45
+    flow[(gas,ocgt),2030,1,5:5] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,5:5] 1
+    flow[(gas,ocgt),2030,1,5:5] max_ramp_up_without_unit_commitment[gas,2030,1,5:5] 1
+    flow[(gas,ocgt),2030,1,5:5] max_ramp_up_without_unit_commitment[gas,2030,1,6:6] -1
+    flow[(gas,ocgt),2030,1,5:5] max_ramp_down_without_unit_commitment[gas,2030,1,5:5] 1
+    flow[(gas,ocgt),2030,1,5:5] max_ramp_down_without_unit_commitment[gas,2030,1,6:6] -1
+    flow[(gas,ocgt),2030,1,5:5] conversion_balance[ocgt,2030,1,5:5] 0.45
+    flow[(gas,ocgt),2030,1,6:6] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,6:6] 1
+    flow[(gas,ocgt),2030,1,6:6] max_ramp_up_without_unit_commitment[gas,2030,1,6:6] 1
+    flow[(gas,ocgt),2030,1,6:6] max_ramp_up_without_unit_commitment[gas,2030,1,7:7] -1
+    flow[(gas,ocgt),2030,1,6:6] max_ramp_down_without_unit_commitment[gas,2030,1,6:6] 1
+    flow[(gas,ocgt),2030,1,6:6] max_ramp_down_without_unit_commitment[gas,2030,1,7:7] -1
+    flow[(gas,ocgt),2030,1,6:6] conversion_balance[ocgt,2030,1,6:6] 0.45
+    flow[(gas,ocgt),2030,1,7:7] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,7:7] 1
+    flow[(gas,ocgt),2030,1,7:7] max_ramp_up_without_unit_commitment[gas,2030,1,7:7] 1
+    flow[(gas,ocgt),2030,1,7:7] max_ramp_up_without_unit_commitment[gas,2030,1,8:8] -1
+    flow[(gas,ocgt),2030,1,7:7] max_ramp_down_without_unit_commitment[gas,2030,1,7:7] 1
+    flow[(gas,ocgt),2030,1,7:7] max_ramp_down_without_unit_commitment[gas,2030,1,8:8] -1
+    flow[(gas,ocgt),2030,1,7:7] conversion_balance[ocgt,2030,1,7:7] 0.45
+    flow[(gas,ocgt),2030,1,8:8] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,8:8] 1
+    flow[(gas,ocgt),2030,1,8:8] max_ramp_up_without_unit_commitment[gas,2030,1,8:8] 1
+    flow[(gas,ocgt),2030,1,8:8] max_ramp_up_without_unit_commitment[gas,2030,1,9:9] -1
+    flow[(gas,ocgt),2030,1,8:8] max_ramp_down_without_unit_commitment[gas,2030,1,8:8] 1
+    flow[(gas,ocgt),2030,1,8:8] max_ramp_down_without_unit_commitment[gas,2030,1,9:9] -1
+    flow[(gas,ocgt),2030,1,8:8] conversion_balance[ocgt,2030,1,8:8] 0.45
+    flow[(gas,ocgt),2030,1,9:9] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,9:9] 1
+    flow[(gas,ocgt),2030,1,9:9] max_ramp_up_without_unit_commitment[gas,2030,1,9:9] 1
+    flow[(gas,ocgt),2030,1,9:9] max_ramp_up_without_unit_commitment[gas,2030,1,10:10] -1
+    flow[(gas,ocgt),2030,1,9:9] max_ramp_down_without_unit_commitment[gas,2030,1,9:9] 1
+    flow[(gas,ocgt),2030,1,9:9] max_ramp_down_without_unit_commitment[gas,2030,1,10:10] -1
+    flow[(gas,ocgt),2030,1,9:9] conversion_balance[ocgt,2030,1,9:9] 0.45
+    flow[(gas,ocgt),2030,1,10:10] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,10:10] 1
+    flow[(gas,ocgt),2030,1,10:10] max_ramp_up_without_unit_commitment[gas,2030,1,10:10] 1
+    flow[(gas,ocgt),2030,1,10:10] max_ramp_up_without_unit_commitment[gas,2030,1,11:11] -1
+    flow[(gas,ocgt),2030,1,10:10] max_ramp_down_without_unit_commitment[gas,2030,1,10:10] 1
+    flow[(gas,ocgt),2030,1,10:10] max_ramp_down_without_unit_commitment[gas,2030,1,11:11] -1
+    flow[(gas,ocgt),2030,1,10:10] conversion_balance[ocgt,2030,1,10:10] 0.45
+    flow[(gas,ocgt),2030,1,11:11] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,11:11] 1
+    flow[(gas,ocgt),2030,1,11:11] max_ramp_up_without_unit_commitment[gas,2030,1,11:11] 1
+    flow[(gas,ocgt),2030,1,11:11] max_ramp_up_without_unit_commitment[gas,2030,1,12:12] -1
+    flow[(gas,ocgt),2030,1,11:11] max_ramp_down_without_unit_commitment[gas,2030,1,11:11] 1
+    flow[(gas,ocgt),2030,1,11:11] max_ramp_down_without_unit_commitment[gas,2030,1,12:12] -1
+    flow[(gas,ocgt),2030,1,11:11] conversion_balance[ocgt,2030,1,11:11] 0.45
+    flow[(gas,ocgt),2030,1,12:12] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,12:12] 1
+    flow[(gas,ocgt),2030,1,12:12] max_ramp_up_without_unit_commitment[gas,2030,1,12:12] 1
+    flow[(gas,ocgt),2030,1,12:12] max_ramp_up_without_unit_commitment[gas,2030,1,13:13] -1
+    flow[(gas,ocgt),2030,1,12:12] max_ramp_down_without_unit_commitment[gas,2030,1,12:12] 1
+    flow[(gas,ocgt),2030,1,12:12] max_ramp_down_without_unit_commitment[gas,2030,1,13:13] -1
+    flow[(gas,ocgt),2030,1,12:12] conversion_balance[ocgt,2030,1,12:12] 0.45
+    flow[(gas,ocgt),2030,1,13:13] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,13:13] 1
+    flow[(gas,ocgt),2030,1,13:13] max_ramp_up_without_unit_commitment[gas,2030,1,13:13] 1
+    flow[(gas,ocgt),2030,1,13:13] max_ramp_up_without_unit_commitment[gas,2030,1,14:14] -1
+    flow[(gas,ocgt),2030,1,13:13] max_ramp_down_without_unit_commitment[gas,2030,1,13:13] 1
+    flow[(gas,ocgt),2030,1,13:13] max_ramp_down_without_unit_commitment[gas,2030,1,14:14] -1
+    flow[(gas,ocgt),2030,1,13:13] conversion_balance[ocgt,2030,1,13:13] 0.45
+    flow[(gas,ocgt),2030,1,14:14] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,14:14] 1
+    flow[(gas,ocgt),2030,1,14:14] max_ramp_up_without_unit_commitment[gas,2030,1,14:14] 1
+    flow[(gas,ocgt),2030,1,14:14] max_ramp_up_without_unit_commitment[gas,2030,1,15:15] -1
+    flow[(gas,ocgt),2030,1,14:14] max_ramp_down_without_unit_commitment[gas,2030,1,14:14] 1
+    flow[(gas,ocgt),2030,1,14:14] max_ramp_down_without_unit_commitment[gas,2030,1,15:15] -1
+    flow[(gas,ocgt),2030,1,14:14] conversion_balance[ocgt,2030,1,14:14] 0.45
+    flow[(gas,ocgt),2030,1,15:15] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,15:15] 1
+    flow[(gas,ocgt),2030,1,15:15] max_ramp_up_without_unit_commitment[gas,2030,1,15:15] 1
+    flow[(gas,ocgt),2030,1,15:15] max_ramp_up_without_unit_commitment[gas,2030,1,16:16] -1
+    flow[(gas,ocgt),2030,1,15:15] max_ramp_down_without_unit_commitment[gas,2030,1,15:15] 1
+    flow[(gas,ocgt),2030,1,15:15] max_ramp_down_without_unit_commitment[gas,2030,1,16:16] -1
+    flow[(gas,ocgt),2030,1,15:15] conversion_balance[ocgt,2030,1,15:15] 0.45
+    flow[(gas,ocgt),2030,1,16:16] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,16:16] 1
+    flow[(gas,ocgt),2030,1,16:16] max_ramp_up_without_unit_commitment[gas,2030,1,16:16] 1
+    flow[(gas,ocgt),2030,1,16:16] max_ramp_up_without_unit_commitment[gas,2030,1,17:17] -1
+    flow[(gas,ocgt),2030,1,16:16] max_ramp_down_without_unit_commitment[gas,2030,1,16:16] 1
+    flow[(gas,ocgt),2030,1,16:16] max_ramp_down_without_unit_commitment[gas,2030,1,17:17] -1
+    flow[(gas,ocgt),2030,1,16:16] conversion_balance[ocgt,2030,1,16:16] 0.45
+    flow[(gas,ocgt),2030,1,17:17] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,17:17] 1
+    flow[(gas,ocgt),2030,1,17:17] max_ramp_up_without_unit_commitment[gas,2030,1,17:17] 1
+    flow[(gas,ocgt),2030,1,17:17] max_ramp_up_without_unit_commitment[gas,2030,1,18:18] -1
+    flow[(gas,ocgt),2030,1,17:17] max_ramp_down_without_unit_commitment[gas,2030,1,17:17] 1
+    flow[(gas,ocgt),2030,1,17:17] max_ramp_down_without_unit_commitment[gas,2030,1,18:18] -1
+    flow[(gas,ocgt),2030,1,17:17] conversion_balance[ocgt,2030,1,17:17] 0.45
+    flow[(gas,ocgt),2030,1,18:18] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,18:18] 1
+    flow[(gas,ocgt),2030,1,18:18] max_ramp_up_without_unit_commitment[gas,2030,1,18:18] 1
+    flow[(gas,ocgt),2030,1,18:18] max_ramp_up_without_unit_commitment[gas,2030,1,19:19] -1
+    flow[(gas,ocgt),2030,1,18:18] max_ramp_down_without_unit_commitment[gas,2030,1,18:18] 1
+    flow[(gas,ocgt),2030,1,18:18] max_ramp_down_without_unit_commitment[gas,2030,1,19:19] -1
+    flow[(gas,ocgt),2030,1,18:18] conversion_balance[ocgt,2030,1,18:18] 0.45
+    flow[(gas,ocgt),2030,1,19:19] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,19:19] 1
+    flow[(gas,ocgt),2030,1,19:19] max_ramp_up_without_unit_commitment[gas,2030,1,19:19] 1
+    flow[(gas,ocgt),2030,1,19:19] max_ramp_up_without_unit_commitment[gas,2030,1,20:20] -1
+    flow[(gas,ocgt),2030,1,19:19] max_ramp_down_without_unit_commitment[gas,2030,1,19:19] 1
+    flow[(gas,ocgt),2030,1,19:19] max_ramp_down_without_unit_commitment[gas,2030,1,20:20] -1
+    flow[(gas,ocgt),2030,1,19:19] conversion_balance[ocgt,2030,1,19:19] 0.45
+    flow[(gas,ocgt),2030,1,20:20] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,20:20] 1
+    flow[(gas,ocgt),2030,1,20:20] max_ramp_up_without_unit_commitment[gas,2030,1,20:20] 1
+    flow[(gas,ocgt),2030,1,20:20] max_ramp_up_without_unit_commitment[gas,2030,1,21:21] -1
+    flow[(gas,ocgt),2030,1,20:20] max_ramp_down_without_unit_commitment[gas,2030,1,20:20] 1
+    flow[(gas,ocgt),2030,1,20:20] max_ramp_down_without_unit_commitment[gas,2030,1,21:21] -1
+    flow[(gas,ocgt),2030,1,20:20] conversion_balance[ocgt,2030,1,20:20] 0.45
+    flow[(gas,ocgt),2030,1,21:21] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,21:21] 1
+    flow[(gas,ocgt),2030,1,21:21] max_ramp_up_without_unit_commitment[gas,2030,1,21:21] 1
+    flow[(gas,ocgt),2030,1,21:21] max_ramp_up_without_unit_commitment[gas,2030,1,22:22] -1
+    flow[(gas,ocgt),2030,1,21:21] max_ramp_down_without_unit_commitment[gas,2030,1,21:21] 1
+    flow[(gas,ocgt),2030,1,21:21] max_ramp_down_without_unit_commitment[gas,2030,1,22:22] -1
+    flow[(gas,ocgt),2030,1,21:21] conversion_balance[ocgt,2030,1,21:21] 0.45
+    flow[(gas,ocgt),2030,1,22:22] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,22:22] 1
+    flow[(gas,ocgt),2030,1,22:22] max_ramp_up_without_unit_commitment[gas,2030,1,22:22] 1
+    flow[(gas,ocgt),2030,1,22:22] max_ramp_up_without_unit_commitment[gas,2030,1,23:23] -1
+    flow[(gas,ocgt),2030,1,22:22] max_ramp_down_without_unit_commitment[gas,2030,1,22:22] 1
+    flow[(gas,ocgt),2030,1,22:22] max_ramp_down_without_unit_commitment[gas,2030,1,23:23] -1
+    flow[(gas,ocgt),2030,1,22:22] conversion_balance[ocgt,2030,1,22:22] 0.45
+    flow[(gas,ocgt),2030,1,23:23] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,23:23] 1
+    flow[(gas,ocgt),2030,1,23:23] max_ramp_up_without_unit_commitment[gas,2030,1,23:23] 1
+    flow[(gas,ocgt),2030,1,23:23] max_ramp_up_without_unit_commitment[gas,2030,1,24:24] -1
+    flow[(gas,ocgt),2030,1,23:23] max_ramp_down_without_unit_commitment[gas,2030,1,23:23] 1
+    flow[(gas,ocgt),2030,1,23:23] max_ramp_down_without_unit_commitment[gas,2030,1,24:24] -1
+    flow[(gas,ocgt),2030,1,23:23] conversion_balance[ocgt,2030,1,23:23] 0.45
+    flow[(gas,ocgt),2030,1,24:24] max_output_flows_limit_aggregated_vintage_method[gas,2030,1,24:24] 1
+    flow[(gas,ocgt),2030,1,24:24] max_ramp_up_without_unit_commitment[gas,2030,1,24:24] 1
+    flow[(gas,ocgt),2030,1,24:24] max_ramp_down_without_unit_commitment[gas,2030,1,24:24] 1
+    flow[(gas,ocgt),2030,1,24:24] conversion_balance[ocgt,2030,1,24:24] 0.45
+    flow[(ccgt,demand),2030,1,1:2] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,1:2] 1
+    flow[(ccgt,demand),2030,1,1:2] max_output_flow_with_unit_commitment[ccgt,2030,1,1:2] 1
+    flow[(ccgt,demand),2030,1,1:2] max_ramp_up_with_unit_commitment[ccgt,2030,1,1:2] 1
+    flow[(ccgt,demand),2030,1,1:2] max_ramp_up_with_unit_commitment[ccgt,2030,1,3:3] -1
+    flow[(ccgt,demand),2030,1,1:2] max_output_flow_during_start_up[ccgt,2030,1,1:2] 1
+    flow[(ccgt,demand),2030,1,1:2] max_output_flow_during_shut_down[ccgt,2030,1,3:3] 1
+    flow[(ccgt,demand),2030,1,1:2] min_output_flow_with_unit_commitment[ccgt,2030,1,1:2] 1
+    flow[(ccgt,demand),2030,1,1:2] max_ramp_down_with_unit_commitment[ccgt,2030,1,1:2] 1
+    flow[(ccgt,demand),2030,1,1:2] max_ramp_down_with_unit_commitment[ccgt,2030,1,3:3] -1
+    flow[(ccgt,demand),2030,1,1:2] consumer_balance[demand,2030,1,1:1] 1
+    flow[(ccgt,demand),2030,1,1:2] consumer_balance[demand,2030,1,2:2] 1
+    flow[(ccgt,demand),2030,1,1:2] conversion_balance[ccgt,2030,1,1:2] -2
+    flow[(ccgt,demand),2030,1,1:2] OBJ 36.5
+    flow[(ccgt,demand),2030,1,3:4] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,3:4] 1
+    flow[(ccgt,demand),2030,1,3:4] max_output_flow_with_unit_commitment[ccgt,2030,1,3:3] 1
+    flow[(ccgt,demand),2030,1,3:4] max_output_flow_with_unit_commitment[ccgt,2030,1,4:4] 1
+    flow[(ccgt,demand),2030,1,3:4] max_ramp_up_with_unit_commitment[ccgt,2030,1,3:3] 1
+    flow[(ccgt,demand),2030,1,3:4] max_ramp_up_with_unit_commitment[ccgt,2030,1,5:6] -1
+    flow[(ccgt,demand),2030,1,3:4] max_output_flow_during_start_up[ccgt,2030,1,3:3] 1
+    flow[(ccgt,demand),2030,1,3:4] max_output_flow_during_start_up[ccgt,2030,1,4:4] 1
+    flow[(ccgt,demand),2030,1,3:4] max_output_flow_during_shut_down[ccgt,2030,1,4:4] 1
+    flow[(ccgt,demand),2030,1,3:4] max_output_flow_during_shut_down[ccgt,2030,1,5:6] 1
+    flow[(ccgt,demand),2030,1,3:4] min_output_flow_with_unit_commitment[ccgt,2030,1,3:3] 1
+    flow[(ccgt,demand),2030,1,3:4] min_output_flow_with_unit_commitment[ccgt,2030,1,4:4] 1
+    flow[(ccgt,demand),2030,1,3:4] max_ramp_down_with_unit_commitment[ccgt,2030,1,3:3] 1
+    flow[(ccgt,demand),2030,1,3:4] max_ramp_down_with_unit_commitment[ccgt,2030,1,5:6] -1
+    flow[(ccgt,demand),2030,1,3:4] consumer_balance[demand,2030,1,3:3] 1
+    flow[(ccgt,demand),2030,1,3:4] consumer_balance[demand,2030,1,4:4] 1
+    flow[(ccgt,demand),2030,1,3:4] conversion_balance[ccgt,2030,1,3:4] -2
+    flow[(ccgt,demand),2030,1,3:4] OBJ 36.5
+    flow[(ccgt,demand),2030,1,5:6] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,5:6] 1
+    flow[(ccgt,demand),2030,1,5:6] max_output_flow_with_unit_commitment[ccgt,2030,1,5:6] 1
+    flow[(ccgt,demand),2030,1,5:6] max_ramp_up_with_unit_commitment[ccgt,2030,1,5:6] 1
+    flow[(ccgt,demand),2030,1,5:6] max_ramp_up_with_unit_commitment[ccgt,2030,1,7:8] -1
+    flow[(ccgt,demand),2030,1,5:6] max_output_flow_during_start_up[ccgt,2030,1,5:6] 1
+    flow[(ccgt,demand),2030,1,5:6] max_output_flow_during_shut_down[ccgt,2030,1,7:8] 1
+    flow[(ccgt,demand),2030,1,5:6] min_output_flow_with_unit_commitment[ccgt,2030,1,5:6] 1
+    flow[(ccgt,demand),2030,1,5:6] max_ramp_down_with_unit_commitment[ccgt,2030,1,5:6] 1
+    flow[(ccgt,demand),2030,1,5:6] max_ramp_down_with_unit_commitment[ccgt,2030,1,7:8] -1
+    flow[(ccgt,demand),2030,1,5:6] consumer_balance[demand,2030,1,5:5] 1
+    flow[(ccgt,demand),2030,1,5:6] consumer_balance[demand,2030,1,6:6] 1
+    flow[(ccgt,demand),2030,1,5:6] conversion_balance[ccgt,2030,1,5:6] -2
+    flow[(ccgt,demand),2030,1,5:6] OBJ 36.5
+    flow[(ccgt,demand),2030,1,7:8] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,7:8] 1
+    flow[(ccgt,demand),2030,1,7:8] max_output_flow_with_unit_commitment[ccgt,2030,1,7:8] 1
+    flow[(ccgt,demand),2030,1,7:8] max_ramp_up_with_unit_commitment[ccgt,2030,1,7:8] 1
+    flow[(ccgt,demand),2030,1,7:8] max_ramp_up_with_unit_commitment[ccgt,2030,1,9:9] -1
+    flow[(ccgt,demand),2030,1,7:8] max_output_flow_during_start_up[ccgt,2030,1,7:8] 1
+    flow[(ccgt,demand),2030,1,7:8] max_output_flow_during_shut_down[ccgt,2030,1,9:9] 1
+    flow[(ccgt,demand),2030,1,7:8] min_output_flow_with_unit_commitment[ccgt,2030,1,7:8] 1
+    flow[(ccgt,demand),2030,1,7:8] max_ramp_down_with_unit_commitment[ccgt,2030,1,7:8] 1
+    flow[(ccgt,demand),2030,1,7:8] max_ramp_down_with_unit_commitment[ccgt,2030,1,9:9] -1
+    flow[(ccgt,demand),2030,1,7:8] consumer_balance[demand,2030,1,7:7] 1
+    flow[(ccgt,demand),2030,1,7:8] consumer_balance[demand,2030,1,8:8] 1
+    flow[(ccgt,demand),2030,1,7:8] conversion_balance[ccgt,2030,1,7:8] -2
+    flow[(ccgt,demand),2030,1,7:8] OBJ 36.5
+    flow[(ccgt,demand),2030,1,9:10] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,9:10] 1
+    flow[(ccgt,demand),2030,1,9:10] max_output_flow_with_unit_commitment[ccgt,2030,1,9:9] 1
+    flow[(ccgt,demand),2030,1,9:10] max_output_flow_with_unit_commitment[ccgt,2030,1,10:10] 1
+    flow[(ccgt,demand),2030,1,9:10] max_ramp_up_with_unit_commitment[ccgt,2030,1,9:9] 1
+    flow[(ccgt,demand),2030,1,9:10] max_ramp_up_with_unit_commitment[ccgt,2030,1,11:12] -1
+    flow[(ccgt,demand),2030,1,9:10] max_output_flow_during_start_up[ccgt,2030,1,9:9] 1
+    flow[(ccgt,demand),2030,1,9:10] max_output_flow_during_start_up[ccgt,2030,1,10:10] 1
+    flow[(ccgt,demand),2030,1,9:10] max_output_flow_during_shut_down[ccgt,2030,1,10:10] 1
+    flow[(ccgt,demand),2030,1,9:10] max_output_flow_during_shut_down[ccgt,2030,1,11:12] 1
+    flow[(ccgt,demand),2030,1,9:10] min_output_flow_with_unit_commitment[ccgt,2030,1,9:9] 1
+    flow[(ccgt,demand),2030,1,9:10] min_output_flow_with_unit_commitment[ccgt,2030,1,10:10] 1
+    flow[(ccgt,demand),2030,1,9:10] max_ramp_down_with_unit_commitment[ccgt,2030,1,9:9] 1
+    flow[(ccgt,demand),2030,1,9:10] max_ramp_down_with_unit_commitment[ccgt,2030,1,11:12] -1
+    flow[(ccgt,demand),2030,1,9:10] consumer_balance[demand,2030,1,9:9] 1
+    flow[(ccgt,demand),2030,1,9:10] consumer_balance[demand,2030,1,10:10] 1
+    flow[(ccgt,demand),2030,1,9:10] conversion_balance[ccgt,2030,1,9:10] -2
+    flow[(ccgt,demand),2030,1,9:10] OBJ 36.5
+    flow[(ccgt,demand),2030,1,11:12] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,11:12] 1
+    flow[(ccgt,demand),2030,1,11:12] max_output_flow_with_unit_commitment[ccgt,2030,1,11:12] 1
+    flow[(ccgt,demand),2030,1,11:12] max_ramp_up_with_unit_commitment[ccgt,2030,1,11:12] 1
+    flow[(ccgt,demand),2030,1,11:12] max_ramp_up_with_unit_commitment[ccgt,2030,1,13:14] -1
+    flow[(ccgt,demand),2030,1,11:12] max_output_flow_during_start_up[ccgt,2030,1,11:12] 1
+    flow[(ccgt,demand),2030,1,11:12] max_output_flow_during_shut_down[ccgt,2030,1,13:14] 1
+    flow[(ccgt,demand),2030,1,11:12] min_output_flow_with_unit_commitment[ccgt,2030,1,11:12] 1
+    flow[(ccgt,demand),2030,1,11:12] max_ramp_down_with_unit_commitment[ccgt,2030,1,11:12] 1
+    flow[(ccgt,demand),2030,1,11:12] max_ramp_down_with_unit_commitment[ccgt,2030,1,13:14] -1
+    flow[(ccgt,demand),2030,1,11:12] consumer_balance[demand,2030,1,11:11] 1
+    flow[(ccgt,demand),2030,1,11:12] consumer_balance[demand,2030,1,12:12] 1
+    flow[(ccgt,demand),2030,1,11:12] conversion_balance[ccgt,2030,1,11:12] -2
+    flow[(ccgt,demand),2030,1,11:12] OBJ 36.5
+    flow[(ccgt,demand),2030,1,13:14] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,13:14] 1
+    flow[(ccgt,demand),2030,1,13:14] max_output_flow_with_unit_commitment[ccgt,2030,1,13:14] 1
+    flow[(ccgt,demand),2030,1,13:14] max_ramp_up_with_unit_commitment[ccgt,2030,1,13:14] 1
+    flow[(ccgt,demand),2030,1,13:14] max_ramp_up_with_unit_commitment[ccgt,2030,1,15:15] -1
+    flow[(ccgt,demand),2030,1,13:14] max_output_flow_during_start_up[ccgt,2030,1,13:14] 1
+    flow[(ccgt,demand),2030,1,13:14] max_output_flow_during_shut_down[ccgt,2030,1,15:15] 1
+    flow[(ccgt,demand),2030,1,13:14] min_output_flow_with_unit_commitment[ccgt,2030,1,13:14] 1
+    flow[(ccgt,demand),2030,1,13:14] max_ramp_down_with_unit_commitment[ccgt,2030,1,13:14] 1
+    flow[(ccgt,demand),2030,1,13:14] max_ramp_down_with_unit_commitment[ccgt,2030,1,15:15] -1
+    flow[(ccgt,demand),2030,1,13:14] consumer_balance[demand,2030,1,13:13] 1
+    flow[(ccgt,demand),2030,1,13:14] consumer_balance[demand,2030,1,14:14] 1
+    flow[(ccgt,demand),2030,1,13:14] conversion_balance[ccgt,2030,1,13:14] -2
+    flow[(ccgt,demand),2030,1,13:14] OBJ 36.5
+    flow[(ccgt,demand),2030,1,15:16] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,15:16] 1
+    flow[(ccgt,demand),2030,1,15:16] max_output_flow_with_unit_commitment[ccgt,2030,1,15:15] 1
+    flow[(ccgt,demand),2030,1,15:16] max_output_flow_with_unit_commitment[ccgt,2030,1,16:16] 1
+    flow[(ccgt,demand),2030,1,15:16] max_ramp_up_with_unit_commitment[ccgt,2030,1,15:15] 1
+    flow[(ccgt,demand),2030,1,15:16] max_ramp_up_with_unit_commitment[ccgt,2030,1,17:18] -1
+    flow[(ccgt,demand),2030,1,15:16] max_output_flow_during_start_up[ccgt,2030,1,15:15] 1
+    flow[(ccgt,demand),2030,1,15:16] max_output_flow_during_start_up[ccgt,2030,1,16:16] 1
+    flow[(ccgt,demand),2030,1,15:16] max_output_flow_during_shut_down[ccgt,2030,1,16:16] 1
+    flow[(ccgt,demand),2030,1,15:16] max_output_flow_during_shut_down[ccgt,2030,1,17:18] 1
+    flow[(ccgt,demand),2030,1,15:16] min_output_flow_with_unit_commitment[ccgt,2030,1,15:15] 1
+    flow[(ccgt,demand),2030,1,15:16] min_output_flow_with_unit_commitment[ccgt,2030,1,16:16] 1
+    flow[(ccgt,demand),2030,1,15:16] max_ramp_down_with_unit_commitment[ccgt,2030,1,15:15] 1
+    flow[(ccgt,demand),2030,1,15:16] max_ramp_down_with_unit_commitment[ccgt,2030,1,17:18] -1
+    flow[(ccgt,demand),2030,1,15:16] consumer_balance[demand,2030,1,15:15] 1
+    flow[(ccgt,demand),2030,1,15:16] consumer_balance[demand,2030,1,16:16] 1
+    flow[(ccgt,demand),2030,1,15:16] conversion_balance[ccgt,2030,1,15:16] -2
+    flow[(ccgt,demand),2030,1,15:16] OBJ 36.5
+    flow[(ccgt,demand),2030,1,17:18] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,17:18] 1
+    flow[(ccgt,demand),2030,1,17:18] max_output_flow_with_unit_commitment[ccgt,2030,1,17:18] 1
+    flow[(ccgt,demand),2030,1,17:18] max_ramp_up_with_unit_commitment[ccgt,2030,1,17:18] 1
+    flow[(ccgt,demand),2030,1,17:18] max_ramp_up_with_unit_commitment[ccgt,2030,1,19:20] -1
+    flow[(ccgt,demand),2030,1,17:18] max_output_flow_during_start_up[ccgt,2030,1,17:18] 1
+    flow[(ccgt,demand),2030,1,17:18] max_output_flow_during_shut_down[ccgt,2030,1,19:20] 1
+    flow[(ccgt,demand),2030,1,17:18] min_output_flow_with_unit_commitment[ccgt,2030,1,17:18] 1
+    flow[(ccgt,demand),2030,1,17:18] max_ramp_down_with_unit_commitment[ccgt,2030,1,17:18] 1
+    flow[(ccgt,demand),2030,1,17:18] max_ramp_down_with_unit_commitment[ccgt,2030,1,19:20] -1
+    flow[(ccgt,demand),2030,1,17:18] consumer_balance[demand,2030,1,17:17] 1
+    flow[(ccgt,demand),2030,1,17:18] consumer_balance[demand,2030,1,18:18] 1
+    flow[(ccgt,demand),2030,1,17:18] conversion_balance[ccgt,2030,1,17:18] -2
+    flow[(ccgt,demand),2030,1,17:18] OBJ 36.5
+    flow[(ccgt,demand),2030,1,19:20] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,19:20] 1
+    flow[(ccgt,demand),2030,1,19:20] max_output_flow_with_unit_commitment[ccgt,2030,1,19:20] 1
+    flow[(ccgt,demand),2030,1,19:20] max_ramp_up_with_unit_commitment[ccgt,2030,1,19:20] 1
+    flow[(ccgt,demand),2030,1,19:20] max_ramp_up_with_unit_commitment[ccgt,2030,1,21:21] -1
+    flow[(ccgt,demand),2030,1,19:20] max_output_flow_during_start_up[ccgt,2030,1,19:20] 1
+    flow[(ccgt,demand),2030,1,19:20] max_output_flow_during_shut_down[ccgt,2030,1,21:21] 1
+    flow[(ccgt,demand),2030,1,19:20] min_output_flow_with_unit_commitment[ccgt,2030,1,19:20] 1
+    flow[(ccgt,demand),2030,1,19:20] max_ramp_down_with_unit_commitment[ccgt,2030,1,19:20] 1
+    flow[(ccgt,demand),2030,1,19:20] max_ramp_down_with_unit_commitment[ccgt,2030,1,21:21] -1
+    flow[(ccgt,demand),2030,1,19:20] consumer_balance[demand,2030,1,19:19] 1
+    flow[(ccgt,demand),2030,1,19:20] consumer_balance[demand,2030,1,20:20] 1
+    flow[(ccgt,demand),2030,1,19:20] conversion_balance[ccgt,2030,1,19:20] -2
+    flow[(ccgt,demand),2030,1,19:20] OBJ 36.5
+    flow[(ccgt,demand),2030,1,21:22] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,21:22] 1
+    flow[(ccgt,demand),2030,1,21:22] max_output_flow_with_unit_commitment[ccgt,2030,1,21:21] 1
+    flow[(ccgt,demand),2030,1,21:22] max_output_flow_with_unit_commitment[ccgt,2030,1,22:22] 1
+    flow[(ccgt,demand),2030,1,21:22] max_ramp_up_with_unit_commitment[ccgt,2030,1,21:21] 1
+    flow[(ccgt,demand),2030,1,21:22] max_ramp_up_with_unit_commitment[ccgt,2030,1,23:24] -1
+    flow[(ccgt,demand),2030,1,21:22] max_output_flow_during_start_up[ccgt,2030,1,21:21] 1
+    flow[(ccgt,demand),2030,1,21:22] max_output_flow_during_start_up[ccgt,2030,1,22:22] 1
+    flow[(ccgt,demand),2030,1,21:22] max_output_flow_during_shut_down[ccgt,2030,1,22:22] 1
+    flow[(ccgt,demand),2030,1,21:22] max_output_flow_during_shut_down[ccgt,2030,1,23:24] 1
+    flow[(ccgt,demand),2030,1,21:22] min_output_flow_with_unit_commitment[ccgt,2030,1,21:21] 1
+    flow[(ccgt,demand),2030,1,21:22] min_output_flow_with_unit_commitment[ccgt,2030,1,22:22] 1
+    flow[(ccgt,demand),2030,1,21:22] max_ramp_down_with_unit_commitment[ccgt,2030,1,21:21] 1
+    flow[(ccgt,demand),2030,1,21:22] max_ramp_down_with_unit_commitment[ccgt,2030,1,23:24] -1
+    flow[(ccgt,demand),2030,1,21:22] consumer_balance[demand,2030,1,21:21] 1
+    flow[(ccgt,demand),2030,1,21:22] consumer_balance[demand,2030,1,22:22] 1
+    flow[(ccgt,demand),2030,1,21:22] conversion_balance[ccgt,2030,1,21:22] -2
+    flow[(ccgt,demand),2030,1,21:22] OBJ 36.5
+    flow[(ccgt,demand),2030,1,23:24] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,23:24] 1
+    flow[(ccgt,demand),2030,1,23:24] max_output_flow_with_unit_commitment[ccgt,2030,1,23:24] 1
+    flow[(ccgt,demand),2030,1,23:24] max_ramp_up_with_unit_commitment[ccgt,2030,1,1:2] -1
+    flow[(ccgt,demand),2030,1,23:24] max_ramp_up_with_unit_commitment[ccgt,2030,1,23:24] 1
+    flow[(ccgt,demand),2030,1,23:24] max_output_flow_during_start_up[ccgt,2030,1,23:24] 1
+    flow[(ccgt,demand),2030,1,23:24] max_output_flow_during_shut_down[ccgt,2030,1,1:2] 1
+    flow[(ccgt,demand),2030,1,23:24] min_output_flow_with_unit_commitment[ccgt,2030,1,23:24] 1
+    flow[(ccgt,demand),2030,1,23:24] max_ramp_down_with_unit_commitment[ccgt,2030,1,1:2] -1
+    flow[(ccgt,demand),2030,1,23:24] max_ramp_down_with_unit_commitment[ccgt,2030,1,23:24] 1
+    flow[(ccgt,demand),2030,1,23:24] consumer_balance[demand,2030,1,23:23] 1
+    flow[(ccgt,demand),2030,1,23:24] consumer_balance[demand,2030,1,24:24] 1
+    flow[(ccgt,demand),2030,1,23:24] conversion_balance[ccgt,2030,1,23:24] -2
+    flow[(ccgt,demand),2030,1,23:24] OBJ 36.5
+    flow[(wind,demand),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,1:1] 1
+    flow[(wind,demand),2030,1,1:1] consumer_balance[demand,2030,1,1:1] 1
+    flow[(wind,demand),2030,1,1:1] OBJ 0.365
+    flow[(wind,demand),2030,1,2:2] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,2:2] 1
+    flow[(wind,demand),2030,1,2:2] consumer_balance[demand,2030,1,2:2] 1
+    flow[(wind,demand),2030,1,2:2] OBJ 0.365
+    flow[(wind,demand),2030,1,3:3] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,3:3] 1
+    flow[(wind,demand),2030,1,3:3] consumer_balance[demand,2030,1,3:3] 1
+    flow[(wind,demand),2030,1,3:3] OBJ 0.365
+    flow[(wind,demand),2030,1,4:4] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,4:4] 1
+    flow[(wind,demand),2030,1,4:4] consumer_balance[demand,2030,1,4:4] 1
+    flow[(wind,demand),2030,1,4:4] OBJ 0.365
+    flow[(wind,demand),2030,1,5:5] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,5:5] 1
+    flow[(wind,demand),2030,1,5:5] consumer_balance[demand,2030,1,5:5] 1
+    flow[(wind,demand),2030,1,5:5] OBJ 0.365
+    flow[(wind,demand),2030,1,6:6] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,6:6] 1
+    flow[(wind,demand),2030,1,6:6] consumer_balance[demand,2030,1,6:6] 1
+    flow[(wind,demand),2030,1,6:6] OBJ 0.365
+    flow[(wind,demand),2030,1,7:7] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,7:7] 1
+    flow[(wind,demand),2030,1,7:7] consumer_balance[demand,2030,1,7:7] 1
+    flow[(wind,demand),2030,1,7:7] OBJ 0.365
+    flow[(wind,demand),2030,1,8:8] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,8:8] 1
+    flow[(wind,demand),2030,1,8:8] consumer_balance[demand,2030,1,8:8] 1
+    flow[(wind,demand),2030,1,8:8] OBJ 0.365
+    flow[(wind,demand),2030,1,9:9] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,9:9] 1
+    flow[(wind,demand),2030,1,9:9] consumer_balance[demand,2030,1,9:9] 1
+    flow[(wind,demand),2030,1,9:9] OBJ 0.365
+    flow[(wind,demand),2030,1,10:10] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,10:10] 1
+    flow[(wind,demand),2030,1,10:10] consumer_balance[demand,2030,1,10:10] 1
+    flow[(wind,demand),2030,1,10:10] OBJ 0.365
+    flow[(wind,demand),2030,1,11:11] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,11:11] 1
+    flow[(wind,demand),2030,1,11:11] consumer_balance[demand,2030,1,11:11] 1
+    flow[(wind,demand),2030,1,11:11] OBJ 0.365
+    flow[(wind,demand),2030,1,12:12] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,12:12] 1
+    flow[(wind,demand),2030,1,12:12] consumer_balance[demand,2030,1,12:12] 1
+    flow[(wind,demand),2030,1,12:12] OBJ 0.365
+    flow[(wind,demand),2030,1,13:13] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,13:13] 1
+    flow[(wind,demand),2030,1,13:13] consumer_balance[demand,2030,1,13:13] 1
+    flow[(wind,demand),2030,1,13:13] OBJ 0.365
+    flow[(wind,demand),2030,1,14:14] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,14:14] 1
+    flow[(wind,demand),2030,1,14:14] consumer_balance[demand,2030,1,14:14] 1
+    flow[(wind,demand),2030,1,14:14] OBJ 0.365
+    flow[(wind,demand),2030,1,15:15] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,15:15] 1
+    flow[(wind,demand),2030,1,15:15] consumer_balance[demand,2030,1,15:15] 1
+    flow[(wind,demand),2030,1,15:15] OBJ 0.365
+    flow[(wind,demand),2030,1,16:16] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,16:16] 1
+    flow[(wind,demand),2030,1,16:16] consumer_balance[demand,2030,1,16:16] 1
+    flow[(wind,demand),2030,1,16:16] OBJ 0.365
+    flow[(wind,demand),2030,1,17:17] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,17:17] 1
+    flow[(wind,demand),2030,1,17:17] consumer_balance[demand,2030,1,17:17] 1
+    flow[(wind,demand),2030,1,17:17] OBJ 0.365
+    flow[(wind,demand),2030,1,18:18] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,18:18] 1
+    flow[(wind,demand),2030,1,18:18] consumer_balance[demand,2030,1,18:18] 1
+    flow[(wind,demand),2030,1,18:18] OBJ 0.365
+    flow[(wind,demand),2030,1,19:19] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,19:19] 1
+    flow[(wind,demand),2030,1,19:19] consumer_balance[demand,2030,1,19:19] 1
+    flow[(wind,demand),2030,1,19:19] OBJ 0.365
+    flow[(wind,demand),2030,1,20:20] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,20:20] 1
+    flow[(wind,demand),2030,1,20:20] consumer_balance[demand,2030,1,20:20] 1
+    flow[(wind,demand),2030,1,20:20] OBJ 0.365
+    flow[(wind,demand),2030,1,21:21] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,21:21] 1
+    flow[(wind,demand),2030,1,21:21] consumer_balance[demand,2030,1,21:21] 1
+    flow[(wind,demand),2030,1,21:21] OBJ 0.365
+    flow[(wind,demand),2030,1,22:22] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,22:22] 1
+    flow[(wind,demand),2030,1,22:22] consumer_balance[demand,2030,1,22:22] 1
+    flow[(wind,demand),2030,1,22:22] OBJ 0.365
+    flow[(wind,demand),2030,1,23:23] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,23:23] 1
+    flow[(wind,demand),2030,1,23:23] consumer_balance[demand,2030,1,23:23] 1
+    flow[(wind,demand),2030,1,23:23] OBJ 0.365
+    flow[(wind,demand),2030,1,24:24] max_output_flows_limit_aggregated_vintage_method[wind,2030,1,24:24] 1
+    flow[(wind,demand),2030,1,24:24] consumer_balance[demand,2030,1,24:24] 1
+    flow[(wind,demand),2030,1,24:24] OBJ 0.365
     flow[(solar,demand),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[solar,2030,1,1:1] 1
     flow[(solar,demand),2030,1,1:1] consumer_balance[demand,2030,1,1:1] 1
     flow[(solar,demand),2030,1,2:2] max_output_flows_limit_aggregated_vintage_method[solar,2030,1,2:2] 1
@@ -1498,78 +1582,6 @@ COLUMNS
     flow[(solar,demand),2030,1,23:23] consumer_balance[demand,2030,1,23:23] 1
     flow[(solar,demand),2030,1,24:24] max_output_flows_limit_aggregated_vintage_method[solar,2030,1,24:24] 1
     flow[(solar,demand),2030,1,24:24] consumer_balance[demand,2030,1,24:24] 1
-    flow[(ens,demand),2030,1,1:1] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,1:1] 1
-    flow[(ens,demand),2030,1,1:1] consumer_balance[demand,2030,1,1:1] 1
-    flow[(ens,demand),2030,1,1:1] OBJ 182.5
-    flow[(ens,demand),2030,1,2:2] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,2:2] 1
-    flow[(ens,demand),2030,1,2:2] consumer_balance[demand,2030,1,2:2] 1
-    flow[(ens,demand),2030,1,2:2] OBJ 182.5
-    flow[(ens,demand),2030,1,3:3] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,3:3] 1
-    flow[(ens,demand),2030,1,3:3] consumer_balance[demand,2030,1,3:3] 1
-    flow[(ens,demand),2030,1,3:3] OBJ 182.5
-    flow[(ens,demand),2030,1,4:4] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,4:4] 1
-    flow[(ens,demand),2030,1,4:4] consumer_balance[demand,2030,1,4:4] 1
-    flow[(ens,demand),2030,1,4:4] OBJ 182.5
-    flow[(ens,demand),2030,1,5:5] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,5:5] 1
-    flow[(ens,demand),2030,1,5:5] consumer_balance[demand,2030,1,5:5] 1
-    flow[(ens,demand),2030,1,5:5] OBJ 182.5
-    flow[(ens,demand),2030,1,6:6] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,6:6] 1
-    flow[(ens,demand),2030,1,6:6] consumer_balance[demand,2030,1,6:6] 1
-    flow[(ens,demand),2030,1,6:6] OBJ 182.5
-    flow[(ens,demand),2030,1,7:7] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,7:7] 1
-    flow[(ens,demand),2030,1,7:7] consumer_balance[demand,2030,1,7:7] 1
-    flow[(ens,demand),2030,1,7:7] OBJ 182.5
-    flow[(ens,demand),2030,1,8:8] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,8:8] 1
-    flow[(ens,demand),2030,1,8:8] consumer_balance[demand,2030,1,8:8] 1
-    flow[(ens,demand),2030,1,8:8] OBJ 182.5
-    flow[(ens,demand),2030,1,9:9] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,9:9] 1
-    flow[(ens,demand),2030,1,9:9] consumer_balance[demand,2030,1,9:9] 1
-    flow[(ens,demand),2030,1,9:9] OBJ 182.5
-    flow[(ens,demand),2030,1,10:10] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,10:10] 1
-    flow[(ens,demand),2030,1,10:10] consumer_balance[demand,2030,1,10:10] 1
-    flow[(ens,demand),2030,1,10:10] OBJ 182.5
-    flow[(ens,demand),2030,1,11:11] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,11:11] 1
-    flow[(ens,demand),2030,1,11:11] consumer_balance[demand,2030,1,11:11] 1
-    flow[(ens,demand),2030,1,11:11] OBJ 182.5
-    flow[(ens,demand),2030,1,12:12] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,12:12] 1
-    flow[(ens,demand),2030,1,12:12] consumer_balance[demand,2030,1,12:12] 1
-    flow[(ens,demand),2030,1,12:12] OBJ 182.5
-    flow[(ens,demand),2030,1,13:13] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,13:13] 1
-    flow[(ens,demand),2030,1,13:13] consumer_balance[demand,2030,1,13:13] 1
-    flow[(ens,demand),2030,1,13:13] OBJ 182.5
-    flow[(ens,demand),2030,1,14:14] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,14:14] 1
-    flow[(ens,demand),2030,1,14:14] consumer_balance[demand,2030,1,14:14] 1
-    flow[(ens,demand),2030,1,14:14] OBJ 182.5
-    flow[(ens,demand),2030,1,15:15] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,15:15] 1
-    flow[(ens,demand),2030,1,15:15] consumer_balance[demand,2030,1,15:15] 1
-    flow[(ens,demand),2030,1,15:15] OBJ 182.5
-    flow[(ens,demand),2030,1,16:16] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,16:16] 1
-    flow[(ens,demand),2030,1,16:16] consumer_balance[demand,2030,1,16:16] 1
-    flow[(ens,demand),2030,1,16:16] OBJ 182.5
-    flow[(ens,demand),2030,1,17:17] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,17:17] 1
-    flow[(ens,demand),2030,1,17:17] consumer_balance[demand,2030,1,17:17] 1
-    flow[(ens,demand),2030,1,17:17] OBJ 182.5
-    flow[(ens,demand),2030,1,18:18] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,18:18] 1
-    flow[(ens,demand),2030,1,18:18] consumer_balance[demand,2030,1,18:18] 1
-    flow[(ens,demand),2030,1,18:18] OBJ 182.5
-    flow[(ens,demand),2030,1,19:19] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,19:19] 1
-    flow[(ens,demand),2030,1,19:19] consumer_balance[demand,2030,1,19:19] 1
-    flow[(ens,demand),2030,1,19:19] OBJ 182.5
-    flow[(ens,demand),2030,1,20:20] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,20:20] 1
-    flow[(ens,demand),2030,1,20:20] consumer_balance[demand,2030,1,20:20] 1
-    flow[(ens,demand),2030,1,20:20] OBJ 182.5
-    flow[(ens,demand),2030,1,21:21] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,21:21] 1
-    flow[(ens,demand),2030,1,21:21] consumer_balance[demand,2030,1,21:21] 1
-    flow[(ens,demand),2030,1,21:21] OBJ 182.5
-    flow[(ens,demand),2030,1,22:22] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,22:22] 1
-    flow[(ens,demand),2030,1,22:22] consumer_balance[demand,2030,1,22:22] 1
-    flow[(ens,demand),2030,1,22:22] OBJ 182.5
-    flow[(ens,demand),2030,1,23:23] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,23:23] 1
-    flow[(ens,demand),2030,1,23:23] consumer_balance[demand,2030,1,23:23] 1
-    flow[(ens,demand),2030,1,23:23] OBJ 182.5
-    flow[(ens,demand),2030,1,24:24] max_output_flows_limit_aggregated_vintage_method[ens,2030,1,24:24] 1
-    flow[(ens,demand),2030,1,24:24] consumer_balance[demand,2030,1,24:24] 1
-    flow[(ens,demand),2030,1,24:24] OBJ 182.5
     MARKER    'MARKER'                 'INTORG'
     assets_investment[2030,ccgt] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,1:2] -200
     assets_investment[2030,ccgt] max_output_flows_limit_aggregated_vintage_method[ccgt,2030,1,3:4] -200
@@ -1808,14 +1820,17 @@ COLUMNS
     units_on[ccgt,2030,1,1:3] limit_units_on_aggregated_vintage_method[ccgt,2030,1,1:3] 1
     units_on[ccgt,2030,1,1:3] max_output_flow_with_unit_commitment[ccgt,2030,1,1:2] -200
     units_on[ccgt,2030,1,1:3] max_output_flow_with_unit_commitment[ccgt,2030,1,3:3] -200
+    units_on[ccgt,2030,1,1:3] max_ramp_up_with_unit_commitment[ccgt,2030,1,1:2] -170
     units_on[ccgt,2030,1,1:3] max_ramp_up_with_unit_commitment[ccgt,2030,1,3:3] -120
     units_on[ccgt,2030,1,1:3] max_ramp_up_with_unit_commitment[ccgt,2030,1,4:4] 50
+    units_on[ccgt,2030,1,1:3] max_output_flow_during_start_up[ccgt,2030,1,1:2] -170
     units_on[ccgt,2030,1,1:3] max_output_flow_during_start_up[ccgt,2030,1,3:3] -200
     units_on[ccgt,2030,1,1:3] max_output_flow_during_start_up[ccgt,2030,1,4:4] -30.000000000000004
     units_on[ccgt,2030,1,1:3] max_output_flow_during_shut_down[ccgt,2030,1,3:3] -200
     units_on[ccgt,2030,1,1:3] max_output_flow_during_shut_down[ccgt,2030,1,4:4] -200
     units_on[ccgt,2030,1,1:3] min_output_flow_with_unit_commitment[ccgt,2030,1,1:2] -50
     units_on[ccgt,2030,1,1:3] min_output_flow_with_unit_commitment[ccgt,2030,1,3:3] -50
+    units_on[ccgt,2030,1,1:3] max_ramp_down_with_unit_commitment[ccgt,2030,1,1:2] -50
     units_on[ccgt,2030,1,1:3] max_ramp_down_with_unit_commitment[ccgt,2030,1,3:3] 160
     units_on[ccgt,2030,1,1:3] max_ramp_down_with_unit_commitment[ccgt,2030,1,4:4] 210
     units_on[ccgt,2030,1,1:3] OBJ 492.75
@@ -1924,13 +1939,17 @@ COLUMNS
     units_on[ccgt,2030,1,22:24] limit_units_on_aggregated_vintage_method[ccgt,2030,1,22:24] 1
     units_on[ccgt,2030,1,22:24] max_output_flow_with_unit_commitment[ccgt,2030,1,22:22] -200
     units_on[ccgt,2030,1,22:24] max_output_flow_with_unit_commitment[ccgt,2030,1,23:24] -200
+    units_on[ccgt,2030,1,22:24] max_ramp_up_with_unit_commitment[ccgt,2030,1,1:2] 50
     units_on[ccgt,2030,1,22:24] max_ramp_up_with_unit_commitment[ccgt,2030,1,22:22] -170
     units_on[ccgt,2030,1,22:24] max_ramp_up_with_unit_commitment[ccgt,2030,1,23:24] -120
+    units_on[ccgt,2030,1,22:24] max_output_flow_during_start_up[ccgt,2030,1,1:2] -30.000000000000004
     units_on[ccgt,2030,1,22:24] max_output_flow_during_start_up[ccgt,2030,1,22:22] -170
     units_on[ccgt,2030,1,22:24] max_output_flow_during_start_up[ccgt,2030,1,23:24] -200
+    units_on[ccgt,2030,1,22:24] max_output_flow_during_shut_down[ccgt,2030,1,1:2] -200
     units_on[ccgt,2030,1,22:24] max_output_flow_during_shut_down[ccgt,2030,1,23:24] -200
     units_on[ccgt,2030,1,22:24] min_output_flow_with_unit_commitment[ccgt,2030,1,22:22] -50
     units_on[ccgt,2030,1,22:24] min_output_flow_with_unit_commitment[ccgt,2030,1,23:24] -50
+    units_on[ccgt,2030,1,22:24] max_ramp_down_with_unit_commitment[ccgt,2030,1,1:2] 210
     units_on[ccgt,2030,1,22:24] max_ramp_down_with_unit_commitment[ccgt,2030,1,22:22] -50
     units_on[ccgt,2030,1,22:24] max_ramp_down_with_unit_commitment[ccgt,2030,1,23:24] 160
     units_on[ccgt,2030,1,22:24] OBJ 492.75
@@ -2037,18 +2056,21 @@ COLUMNS
     units_on[smr,2030,1,1:6] max_output_flow_with_unit_commitment[smr,2030,1,4:4] -200
     units_on[smr,2030,1,1:6] max_output_flow_with_unit_commitment[smr,2030,1,5:5] -200
     units_on[smr,2030,1,1:6] max_output_flow_with_unit_commitment[smr,2030,1,6:6] -200
+    units_on[smr,2030,1,1:6] max_ramp_up_with_unit_commitment[smr,2030,1,1:1] -170
     units_on[smr,2030,1,1:6] max_ramp_up_with_unit_commitment[smr,2030,1,2:2] -20
     units_on[smr,2030,1,1:6] max_ramp_up_with_unit_commitment[smr,2030,1,3:3] -20
     units_on[smr,2030,1,1:6] max_ramp_up_with_unit_commitment[smr,2030,1,4:4] -20
     units_on[smr,2030,1,1:6] max_ramp_up_with_unit_commitment[smr,2030,1,5:5] -20
     units_on[smr,2030,1,1:6] max_ramp_up_with_unit_commitment[smr,2030,1,6:6] -20
     units_on[smr,2030,1,1:6] max_ramp_up_with_unit_commitment[smr,2030,1,7:7] 150
+    units_on[smr,2030,1,1:6] max_output_flow_during_start_up[smr,2030,1,1:1] -170
     units_on[smr,2030,1,1:6] max_output_flow_during_start_up[smr,2030,1,2:2] -200
     units_on[smr,2030,1,1:6] max_output_flow_during_start_up[smr,2030,1,3:3] -200
     units_on[smr,2030,1,1:6] max_output_flow_during_start_up[smr,2030,1,4:4] -200
     units_on[smr,2030,1,1:6] max_output_flow_during_start_up[smr,2030,1,5:5] -200
     units_on[smr,2030,1,1:6] max_output_flow_during_start_up[smr,2030,1,6:6] -200
     units_on[smr,2030,1,1:6] max_output_flow_during_start_up[smr,2030,1,7:7] -30
+    units_on[smr,2030,1,1:6] max_output_flow_during_shut_down[smr,2030,1,1:1] -30
     units_on[smr,2030,1,1:6] max_output_flow_during_shut_down[smr,2030,1,2:2] -200
     units_on[smr,2030,1,1:6] max_output_flow_during_shut_down[smr,2030,1,3:3] -200
     units_on[smr,2030,1,1:6] max_output_flow_during_shut_down[smr,2030,1,4:4] -200
@@ -2061,6 +2083,7 @@ COLUMNS
     units_on[smr,2030,1,1:6] min_output_flow_with_unit_commitment[smr,2030,1,4:4] -150
     units_on[smr,2030,1,1:6] min_output_flow_with_unit_commitment[smr,2030,1,5:5] -150
     units_on[smr,2030,1,1:6] min_output_flow_with_unit_commitment[smr,2030,1,6:6] -150
+    units_on[smr,2030,1,1:6] max_ramp_down_with_unit_commitment[smr,2030,1,1:1] -150
     units_on[smr,2030,1,1:6] max_ramp_down_with_unit_commitment[smr,2030,1,2:2] 20
     units_on[smr,2030,1,1:6] max_ramp_down_with_unit_commitment[smr,2030,1,3:3] 20
     units_on[smr,2030,1,1:6] max_ramp_down_with_unit_commitment[smr,2030,1,4:4] 20
@@ -2159,18 +2182,21 @@ COLUMNS
     units_on[smr,2030,1,19:24] max_output_flow_with_unit_commitment[smr,2030,1,22:22] -200
     units_on[smr,2030,1,19:24] max_output_flow_with_unit_commitment[smr,2030,1,23:23] -200
     units_on[smr,2030,1,19:24] max_output_flow_with_unit_commitment[smr,2030,1,24:24] -200
+    units_on[smr,2030,1,19:24] max_ramp_up_with_unit_commitment[smr,2030,1,1:1] 150
     units_on[smr,2030,1,19:24] max_ramp_up_with_unit_commitment[smr,2030,1,19:19] -170
     units_on[smr,2030,1,19:24] max_ramp_up_with_unit_commitment[smr,2030,1,20:20] -20
     units_on[smr,2030,1,19:24] max_ramp_up_with_unit_commitment[smr,2030,1,21:21] -20
     units_on[smr,2030,1,19:24] max_ramp_up_with_unit_commitment[smr,2030,1,22:22] -20
     units_on[smr,2030,1,19:24] max_ramp_up_with_unit_commitment[smr,2030,1,23:23] -20
     units_on[smr,2030,1,19:24] max_ramp_up_with_unit_commitment[smr,2030,1,24:24] -20
+    units_on[smr,2030,1,19:24] max_output_flow_during_start_up[smr,2030,1,1:1] -30
     units_on[smr,2030,1,19:24] max_output_flow_during_start_up[smr,2030,1,19:19] -170
     units_on[smr,2030,1,19:24] max_output_flow_during_start_up[smr,2030,1,20:20] -200
     units_on[smr,2030,1,19:24] max_output_flow_during_start_up[smr,2030,1,21:21] -200
     units_on[smr,2030,1,19:24] max_output_flow_during_start_up[smr,2030,1,22:22] -200
     units_on[smr,2030,1,19:24] max_output_flow_during_start_up[smr,2030,1,23:23] -200
     units_on[smr,2030,1,19:24] max_output_flow_during_start_up[smr,2030,1,24:24] -200
+    units_on[smr,2030,1,19:24] max_output_flow_during_shut_down[smr,2030,1,1:1] -170
     units_on[smr,2030,1,19:24] max_output_flow_during_shut_down[smr,2030,1,19:19] -30
     units_on[smr,2030,1,19:24] max_output_flow_during_shut_down[smr,2030,1,20:20] -200
     units_on[smr,2030,1,19:24] max_output_flow_during_shut_down[smr,2030,1,21:21] -200
@@ -2183,6 +2209,7 @@ COLUMNS
     units_on[smr,2030,1,19:24] min_output_flow_with_unit_commitment[smr,2030,1,22:22] -150
     units_on[smr,2030,1,19:24] min_output_flow_with_unit_commitment[smr,2030,1,23:23] -150
     units_on[smr,2030,1,19:24] min_output_flow_with_unit_commitment[smr,2030,1,24:24] -150
+    units_on[smr,2030,1,19:24] max_ramp_down_with_unit_commitment[smr,2030,1,1:1] 170
     units_on[smr,2030,1,19:24] max_ramp_down_with_unit_commitment[smr,2030,1,19:19] -150
     units_on[smr,2030,1,19:24] max_ramp_down_with_unit_commitment[smr,2030,1,20:20] 20
     units_on[smr,2030,1,19:24] max_ramp_down_with_unit_commitment[smr,2030,1,21:21] 20
@@ -2448,6 +2475,7 @@ RHS
     rhs       max_output_flow_with_unit_commitment[smr,2030,1,22:22] 0
     rhs       max_output_flow_with_unit_commitment[smr,2030,1,23:23] 0
     rhs       max_output_flow_with_unit_commitment[smr,2030,1,24:24] 0
+    rhs       max_ramp_up_with_unit_commitment[ccgt,2030,1,1:2] 0
     rhs       max_ramp_up_with_unit_commitment[ccgt,2030,1,3:3] 0
     rhs       max_ramp_up_with_unit_commitment[ccgt,2030,1,4:4] 0
     rhs       max_ramp_up_with_unit_commitment[ccgt,2030,1,5:6] 0
@@ -2463,6 +2491,7 @@ RHS
     rhs       max_ramp_up_with_unit_commitment[ccgt,2030,1,21:21] 0
     rhs       max_ramp_up_with_unit_commitment[ccgt,2030,1,22:22] 0
     rhs       max_ramp_up_with_unit_commitment[ccgt,2030,1,23:24] 0
+    rhs       max_ramp_up_with_unit_commitment[smr,2030,1,1:1] 0
     rhs       max_ramp_up_with_unit_commitment[smr,2030,1,2:2] 0
     rhs       max_ramp_up_with_unit_commitment[smr,2030,1,3:3] 0
     rhs       max_ramp_up_with_unit_commitment[smr,2030,1,4:4] 0
@@ -2486,6 +2515,7 @@ RHS
     rhs       max_ramp_up_with_unit_commitment[smr,2030,1,22:22] 0
     rhs       max_ramp_up_with_unit_commitment[smr,2030,1,23:23] 0
     rhs       max_ramp_up_with_unit_commitment[smr,2030,1,24:24] 0
+    rhs       max_output_flow_during_start_up[ccgt,2030,1,1:2] 0
     rhs       max_output_flow_during_start_up[ccgt,2030,1,3:3] 0
     rhs       max_output_flow_during_start_up[ccgt,2030,1,4:4] 0
     rhs       max_output_flow_during_start_up[ccgt,2030,1,5:6] 0
@@ -2501,6 +2531,7 @@ RHS
     rhs       max_output_flow_during_start_up[ccgt,2030,1,21:21] 0
     rhs       max_output_flow_during_start_up[ccgt,2030,1,22:22] 0
     rhs       max_output_flow_during_start_up[ccgt,2030,1,23:24] 0
+    rhs       max_output_flow_during_start_up[smr,2030,1,1:1] 0
     rhs       max_output_flow_during_start_up[smr,2030,1,2:2] 0
     rhs       max_output_flow_during_start_up[smr,2030,1,3:3] 0
     rhs       max_output_flow_during_start_up[smr,2030,1,4:4] 0
@@ -2524,6 +2555,7 @@ RHS
     rhs       max_output_flow_during_start_up[smr,2030,1,22:22] 0
     rhs       max_output_flow_during_start_up[smr,2030,1,23:23] 0
     rhs       max_output_flow_during_start_up[smr,2030,1,24:24] 0
+    rhs       max_output_flow_during_shut_down[ccgt,2030,1,1:2] 0
     rhs       max_output_flow_during_shut_down[ccgt,2030,1,3:3] 0
     rhs       max_output_flow_during_shut_down[ccgt,2030,1,4:4] 0
     rhs       max_output_flow_during_shut_down[ccgt,2030,1,5:6] 0
@@ -2539,6 +2571,7 @@ RHS
     rhs       max_output_flow_during_shut_down[ccgt,2030,1,21:21] 0
     rhs       max_output_flow_during_shut_down[ccgt,2030,1,22:22] 0
     rhs       max_output_flow_during_shut_down[ccgt,2030,1,23:24] 0
+    rhs       max_output_flow_during_shut_down[smr,2030,1,1:1] 0
     rhs       max_output_flow_during_shut_down[smr,2030,1,2:2] 0
     rhs       max_output_flow_during_shut_down[smr,2030,1,3:3] 0
     rhs       max_output_flow_during_shut_down[smr,2030,1,4:4] 0
@@ -2649,6 +2682,7 @@ RHS
     rhs       min_output_flow_with_unit_commitment[smr,2030,1,22:22] 0
     rhs       min_output_flow_with_unit_commitment[smr,2030,1,23:23] 0
     rhs       min_output_flow_with_unit_commitment[smr,2030,1,24:24] 0
+    rhs       max_ramp_down_with_unit_commitment[ccgt,2030,1,1:2] 0
     rhs       max_ramp_down_with_unit_commitment[ccgt,2030,1,3:3] 0
     rhs       max_ramp_down_with_unit_commitment[ccgt,2030,1,4:4] 0
     rhs       max_ramp_down_with_unit_commitment[ccgt,2030,1,5:6] 0
@@ -2664,6 +2698,7 @@ RHS
     rhs       max_ramp_down_with_unit_commitment[ccgt,2030,1,21:21] 0
     rhs       max_ramp_down_with_unit_commitment[ccgt,2030,1,22:22] 0
     rhs       max_ramp_down_with_unit_commitment[ccgt,2030,1,23:24] 0
+    rhs       max_ramp_down_with_unit_commitment[smr,2030,1,1:1] 0
     rhs       max_ramp_down_with_unit_commitment[smr,2030,1,2:2] 0
     rhs       max_ramp_down_with_unit_commitment[smr,2030,1,3:3] 0
     rhs       max_ramp_down_with_unit_commitment[smr,2030,1,4:4] 0
@@ -2772,40 +2807,56 @@ RHS
     rhs       conversion_balance[ocgt,2030,1,24:24] 0
     rhs       c61       0
     rhs       c62       0
-    rhs       c63       0
-    rhs       c64       0
-    rhs       c65       0
-    rhs       c66       0
-    rhs       c67       0
-    rhs       c68       0
-    rhs       c69       0
-    rhs       c70       0
 RANGES
 BOUNDS
- LO bounds    flow[(ccgt,demand),2030,1,1:2] 0
- PL bounds    flow[(ccgt,demand),2030,1,1:2]
- LO bounds    flow[(ccgt,demand),2030,1,3:4] 0
- PL bounds    flow[(ccgt,demand),2030,1,3:4]
- LO bounds    flow[(ccgt,demand),2030,1,5:6] 0
- PL bounds    flow[(ccgt,demand),2030,1,5:6]
- LO bounds    flow[(ccgt,demand),2030,1,7:8] 0
- PL bounds    flow[(ccgt,demand),2030,1,7:8]
- LO bounds    flow[(ccgt,demand),2030,1,9:10] 0
- PL bounds    flow[(ccgt,demand),2030,1,9:10]
- LO bounds    flow[(ccgt,demand),2030,1,11:12] 0
- PL bounds    flow[(ccgt,demand),2030,1,11:12]
- LO bounds    flow[(ccgt,demand),2030,1,13:14] 0
- PL bounds    flow[(ccgt,demand),2030,1,13:14]
- LO bounds    flow[(ccgt,demand),2030,1,15:16] 0
- PL bounds    flow[(ccgt,demand),2030,1,15:16]
- LO bounds    flow[(ccgt,demand),2030,1,17:18] 0
- PL bounds    flow[(ccgt,demand),2030,1,17:18]
- LO bounds    flow[(ccgt,demand),2030,1,19:20] 0
- PL bounds    flow[(ccgt,demand),2030,1,19:20]
- LO bounds    flow[(ccgt,demand),2030,1,21:22] 0
- PL bounds    flow[(ccgt,demand),2030,1,21:22]
- LO bounds    flow[(ccgt,demand),2030,1,23:24] 0
- PL bounds    flow[(ccgt,demand),2030,1,23:24]
+ LO bounds    flow[(ens,demand),2030,1,1:1] 0
+ PL bounds    flow[(ens,demand),2030,1,1:1]
+ LO bounds    flow[(ens,demand),2030,1,2:2] 0
+ PL bounds    flow[(ens,demand),2030,1,2:2]
+ LO bounds    flow[(ens,demand),2030,1,3:3] 0
+ PL bounds    flow[(ens,demand),2030,1,3:3]
+ LO bounds    flow[(ens,demand),2030,1,4:4] 0
+ PL bounds    flow[(ens,demand),2030,1,4:4]
+ LO bounds    flow[(ens,demand),2030,1,5:5] 0
+ PL bounds    flow[(ens,demand),2030,1,5:5]
+ LO bounds    flow[(ens,demand),2030,1,6:6] 0
+ PL bounds    flow[(ens,demand),2030,1,6:6]
+ LO bounds    flow[(ens,demand),2030,1,7:7] 0
+ PL bounds    flow[(ens,demand),2030,1,7:7]
+ LO bounds    flow[(ens,demand),2030,1,8:8] 0
+ PL bounds    flow[(ens,demand),2030,1,8:8]
+ LO bounds    flow[(ens,demand),2030,1,9:9] 0
+ PL bounds    flow[(ens,demand),2030,1,9:9]
+ LO bounds    flow[(ens,demand),2030,1,10:10] 0
+ PL bounds    flow[(ens,demand),2030,1,10:10]
+ LO bounds    flow[(ens,demand),2030,1,11:11] 0
+ PL bounds    flow[(ens,demand),2030,1,11:11]
+ LO bounds    flow[(ens,demand),2030,1,12:12] 0
+ PL bounds    flow[(ens,demand),2030,1,12:12]
+ LO bounds    flow[(ens,demand),2030,1,13:13] 0
+ PL bounds    flow[(ens,demand),2030,1,13:13]
+ LO bounds    flow[(ens,demand),2030,1,14:14] 0
+ PL bounds    flow[(ens,demand),2030,1,14:14]
+ LO bounds    flow[(ens,demand),2030,1,15:15] 0
+ PL bounds    flow[(ens,demand),2030,1,15:15]
+ LO bounds    flow[(ens,demand),2030,1,16:16] 0
+ PL bounds    flow[(ens,demand),2030,1,16:16]
+ LO bounds    flow[(ens,demand),2030,1,17:17] 0
+ PL bounds    flow[(ens,demand),2030,1,17:17]
+ LO bounds    flow[(ens,demand),2030,1,18:18] 0
+ PL bounds    flow[(ens,demand),2030,1,18:18]
+ LO bounds    flow[(ens,demand),2030,1,19:19] 0
+ PL bounds    flow[(ens,demand),2030,1,19:19]
+ LO bounds    flow[(ens,demand),2030,1,20:20] 0
+ PL bounds    flow[(ens,demand),2030,1,20:20]
+ LO bounds    flow[(ens,demand),2030,1,21:21] 0
+ PL bounds    flow[(ens,demand),2030,1,21:21]
+ LO bounds    flow[(ens,demand),2030,1,22:22] 0
+ PL bounds    flow[(ens,demand),2030,1,22:22]
+ LO bounds    flow[(ens,demand),2030,1,23:23] 0
+ PL bounds    flow[(ens,demand),2030,1,23:23]
+ LO bounds    flow[(ens,demand),2030,1,24:24] 0
+ PL bounds    flow[(ens,demand),2030,1,24:24]
  LO bounds    flow[(gas,ccgt),2030,1,1:2] 0
  PL bounds    flow[(gas,ccgt),2030,1,1:2]
  LO bounds    flow[(gas,ccgt),2030,1,3:4] 0
@@ -2830,102 +2881,6 @@ BOUNDS
  PL bounds    flow[(gas,ccgt),2030,1,21:22]
  LO bounds    flow[(gas,ccgt),2030,1,23:24] 0
  PL bounds    flow[(gas,ccgt),2030,1,23:24]
- LO bounds    flow[(wind,demand),2030,1,1:1] 0
- PL bounds    flow[(wind,demand),2030,1,1:1]
- LO bounds    flow[(wind,demand),2030,1,2:2] 0
- PL bounds    flow[(wind,demand),2030,1,2:2]
- LO bounds    flow[(wind,demand),2030,1,3:3] 0
- PL bounds    flow[(wind,demand),2030,1,3:3]
- LO bounds    flow[(wind,demand),2030,1,4:4] 0
- PL bounds    flow[(wind,demand),2030,1,4:4]
- LO bounds    flow[(wind,demand),2030,1,5:5] 0
- PL bounds    flow[(wind,demand),2030,1,5:5]
- LO bounds    flow[(wind,demand),2030,1,6:6] 0
- PL bounds    flow[(wind,demand),2030,1,6:6]
- LO bounds    flow[(wind,demand),2030,1,7:7] 0
- PL bounds    flow[(wind,demand),2030,1,7:7]
- LO bounds    flow[(wind,demand),2030,1,8:8] 0
- PL bounds    flow[(wind,demand),2030,1,8:8]
- LO bounds    flow[(wind,demand),2030,1,9:9] 0
- PL bounds    flow[(wind,demand),2030,1,9:9]
- LO bounds    flow[(wind,demand),2030,1,10:10] 0
- PL bounds    flow[(wind,demand),2030,1,10:10]
- LO bounds    flow[(wind,demand),2030,1,11:11] 0
- PL bounds    flow[(wind,demand),2030,1,11:11]
- LO bounds    flow[(wind,demand),2030,1,12:12] 0
- PL bounds    flow[(wind,demand),2030,1,12:12]
- LO bounds    flow[(wind,demand),2030,1,13:13] 0
- PL bounds    flow[(wind,demand),2030,1,13:13]
- LO bounds    flow[(wind,demand),2030,1,14:14] 0
- PL bounds    flow[(wind,demand),2030,1,14:14]
- LO bounds    flow[(wind,demand),2030,1,15:15] 0
- PL bounds    flow[(wind,demand),2030,1,15:15]
- LO bounds    flow[(wind,demand),2030,1,16:16] 0
- PL bounds    flow[(wind,demand),2030,1,16:16]
- LO bounds    flow[(wind,demand),2030,1,17:17] 0
- PL bounds    flow[(wind,demand),2030,1,17:17]
- LO bounds    flow[(wind,demand),2030,1,18:18] 0
- PL bounds    flow[(wind,demand),2030,1,18:18]
- LO bounds    flow[(wind,demand),2030,1,19:19] 0
- PL bounds    flow[(wind,demand),2030,1,19:19]
- LO bounds    flow[(wind,demand),2030,1,20:20] 0
- PL bounds    flow[(wind,demand),2030,1,20:20]
- LO bounds    flow[(wind,demand),2030,1,21:21] 0
- PL bounds    flow[(wind,demand),2030,1,21:21]
- LO bounds    flow[(wind,demand),2030,1,22:22] 0
- PL bounds    flow[(wind,demand),2030,1,22:22]
- LO bounds    flow[(wind,demand),2030,1,23:23] 0
- PL bounds    flow[(wind,demand),2030,1,23:23]
- LO bounds    flow[(wind,demand),2030,1,24:24] 0
- PL bounds    flow[(wind,demand),2030,1,24:24]
- LO bounds    flow[(gas,ocgt),2030,1,1:1] 0
- PL bounds    flow[(gas,ocgt),2030,1,1:1]
- LO bounds    flow[(gas,ocgt),2030,1,2:2] 0
- PL bounds    flow[(gas,ocgt),2030,1,2:2]
- LO bounds    flow[(gas,ocgt),2030,1,3:3] 0
- PL bounds    flow[(gas,ocgt),2030,1,3:3]
- LO bounds    flow[(gas,ocgt),2030,1,4:4] 0
- PL bounds    flow[(gas,ocgt),2030,1,4:4]
- LO bounds    flow[(gas,ocgt),2030,1,5:5] 0
- PL bounds    flow[(gas,ocgt),2030,1,5:5]
- LO bounds    flow[(gas,ocgt),2030,1,6:6] 0
- PL bounds    flow[(gas,ocgt),2030,1,6:6]
- LO bounds    flow[(gas,ocgt),2030,1,7:7] 0
- PL bounds    flow[(gas,ocgt),2030,1,7:7]
- LO bounds    flow[(gas,ocgt),2030,1,8:8] 0
- PL bounds    flow[(gas,ocgt),2030,1,8:8]
- LO bounds    flow[(gas,ocgt),2030,1,9:9] 0
- PL bounds    flow[(gas,ocgt),2030,1,9:9]
- LO bounds    flow[(gas,ocgt),2030,1,10:10] 0
- PL bounds    flow[(gas,ocgt),2030,1,10:10]
- LO bounds    flow[(gas,ocgt),2030,1,11:11] 0
- PL bounds    flow[(gas,ocgt),2030,1,11:11]
- LO bounds    flow[(gas,ocgt),2030,1,12:12] 0
- PL bounds    flow[(gas,ocgt),2030,1,12:12]
- LO bounds    flow[(gas,ocgt),2030,1,13:13] 0
- PL bounds    flow[(gas,ocgt),2030,1,13:13]
- LO bounds    flow[(gas,ocgt),2030,1,14:14] 0
- PL bounds    flow[(gas,ocgt),2030,1,14:14]
- LO bounds    flow[(gas,ocgt),2030,1,15:15] 0
- PL bounds    flow[(gas,ocgt),2030,1,15:15]
- LO bounds    flow[(gas,ocgt),2030,1,16:16] 0
- PL bounds    flow[(gas,ocgt),2030,1,16:16]
- LO bounds    flow[(gas,ocgt),2030,1,17:17] 0
- PL bounds    flow[(gas,ocgt),2030,1,17:17]
- LO bounds    flow[(gas,ocgt),2030,1,18:18] 0
- PL bounds    flow[(gas,ocgt),2030,1,18:18]
- LO bounds    flow[(gas,ocgt),2030,1,19:19] 0
- PL bounds    flow[(gas,ocgt),2030,1,19:19]
- LO bounds    flow[(gas,ocgt),2030,1,20:20] 0
- PL bounds    flow[(gas,ocgt),2030,1,20:20]
- LO bounds    flow[(gas,ocgt),2030,1,21:21] 0
- PL bounds    flow[(gas,ocgt),2030,1,21:21]
- LO bounds    flow[(gas,ocgt),2030,1,22:22] 0
- PL bounds    flow[(gas,ocgt),2030,1,22:22]
- LO bounds    flow[(gas,ocgt),2030,1,23:23] 0
- PL bounds    flow[(gas,ocgt),2030,1,23:23]
- LO bounds    flow[(gas,ocgt),2030,1,24:24] 0
- PL bounds    flow[(gas,ocgt),2030,1,24:24]
  LO bounds    flow[(ocgt,demand),2030,1,1:1] 0
  PL bounds    flow[(ocgt,demand),2030,1,1:1]
  LO bounds    flow[(ocgt,demand),2030,1,2:2] 0
@@ -3022,6 +2977,126 @@ BOUNDS
  PL bounds    flow[(smr,demand),2030,1,23:23]
  LO bounds    flow[(smr,demand),2030,1,24:24] 0
  PL bounds    flow[(smr,demand),2030,1,24:24]
+ LO bounds    flow[(gas,ocgt),2030,1,1:1] 0
+ PL bounds    flow[(gas,ocgt),2030,1,1:1]
+ LO bounds    flow[(gas,ocgt),2030,1,2:2] 0
+ PL bounds    flow[(gas,ocgt),2030,1,2:2]
+ LO bounds    flow[(gas,ocgt),2030,1,3:3] 0
+ PL bounds    flow[(gas,ocgt),2030,1,3:3]
+ LO bounds    flow[(gas,ocgt),2030,1,4:4] 0
+ PL bounds    flow[(gas,ocgt),2030,1,4:4]
+ LO bounds    flow[(gas,ocgt),2030,1,5:5] 0
+ PL bounds    flow[(gas,ocgt),2030,1,5:5]
+ LO bounds    flow[(gas,ocgt),2030,1,6:6] 0
+ PL bounds    flow[(gas,ocgt),2030,1,6:6]
+ LO bounds    flow[(gas,ocgt),2030,1,7:7] 0
+ PL bounds    flow[(gas,ocgt),2030,1,7:7]
+ LO bounds    flow[(gas,ocgt),2030,1,8:8] 0
+ PL bounds    flow[(gas,ocgt),2030,1,8:8]
+ LO bounds    flow[(gas,ocgt),2030,1,9:9] 0
+ PL bounds    flow[(gas,ocgt),2030,1,9:9]
+ LO bounds    flow[(gas,ocgt),2030,1,10:10] 0
+ PL bounds    flow[(gas,ocgt),2030,1,10:10]
+ LO bounds    flow[(gas,ocgt),2030,1,11:11] 0
+ PL bounds    flow[(gas,ocgt),2030,1,11:11]
+ LO bounds    flow[(gas,ocgt),2030,1,12:12] 0
+ PL bounds    flow[(gas,ocgt),2030,1,12:12]
+ LO bounds    flow[(gas,ocgt),2030,1,13:13] 0
+ PL bounds    flow[(gas,ocgt),2030,1,13:13]
+ LO bounds    flow[(gas,ocgt),2030,1,14:14] 0
+ PL bounds    flow[(gas,ocgt),2030,1,14:14]
+ LO bounds    flow[(gas,ocgt),2030,1,15:15] 0
+ PL bounds    flow[(gas,ocgt),2030,1,15:15]
+ LO bounds    flow[(gas,ocgt),2030,1,16:16] 0
+ PL bounds    flow[(gas,ocgt),2030,1,16:16]
+ LO bounds    flow[(gas,ocgt),2030,1,17:17] 0
+ PL bounds    flow[(gas,ocgt),2030,1,17:17]
+ LO bounds    flow[(gas,ocgt),2030,1,18:18] 0
+ PL bounds    flow[(gas,ocgt),2030,1,18:18]
+ LO bounds    flow[(gas,ocgt),2030,1,19:19] 0
+ PL bounds    flow[(gas,ocgt),2030,1,19:19]
+ LO bounds    flow[(gas,ocgt),2030,1,20:20] 0
+ PL bounds    flow[(gas,ocgt),2030,1,20:20]
+ LO bounds    flow[(gas,ocgt),2030,1,21:21] 0
+ PL bounds    flow[(gas,ocgt),2030,1,21:21]
+ LO bounds    flow[(gas,ocgt),2030,1,22:22] 0
+ PL bounds    flow[(gas,ocgt),2030,1,22:22]
+ LO bounds    flow[(gas,ocgt),2030,1,23:23] 0
+ PL bounds    flow[(gas,ocgt),2030,1,23:23]
+ LO bounds    flow[(gas,ocgt),2030,1,24:24] 0
+ PL bounds    flow[(gas,ocgt),2030,1,24:24]
+ LO bounds    flow[(ccgt,demand),2030,1,1:2] 0
+ PL bounds    flow[(ccgt,demand),2030,1,1:2]
+ LO bounds    flow[(ccgt,demand),2030,1,3:4] 0
+ PL bounds    flow[(ccgt,demand),2030,1,3:4]
+ LO bounds    flow[(ccgt,demand),2030,1,5:6] 0
+ PL bounds    flow[(ccgt,demand),2030,1,5:6]
+ LO bounds    flow[(ccgt,demand),2030,1,7:8] 0
+ PL bounds    flow[(ccgt,demand),2030,1,7:8]
+ LO bounds    flow[(ccgt,demand),2030,1,9:10] 0
+ PL bounds    flow[(ccgt,demand),2030,1,9:10]
+ LO bounds    flow[(ccgt,demand),2030,1,11:12] 0
+ PL bounds    flow[(ccgt,demand),2030,1,11:12]
+ LO bounds    flow[(ccgt,demand),2030,1,13:14] 0
+ PL bounds    flow[(ccgt,demand),2030,1,13:14]
+ LO bounds    flow[(ccgt,demand),2030,1,15:16] 0
+ PL bounds    flow[(ccgt,demand),2030,1,15:16]
+ LO bounds    flow[(ccgt,demand),2030,1,17:18] 0
+ PL bounds    flow[(ccgt,demand),2030,1,17:18]
+ LO bounds    flow[(ccgt,demand),2030,1,19:20] 0
+ PL bounds    flow[(ccgt,demand),2030,1,19:20]
+ LO bounds    flow[(ccgt,demand),2030,1,21:22] 0
+ PL bounds    flow[(ccgt,demand),2030,1,21:22]
+ LO bounds    flow[(ccgt,demand),2030,1,23:24] 0
+ PL bounds    flow[(ccgt,demand),2030,1,23:24]
+ LO bounds    flow[(wind,demand),2030,1,1:1] 0
+ PL bounds    flow[(wind,demand),2030,1,1:1]
+ LO bounds    flow[(wind,demand),2030,1,2:2] 0
+ PL bounds    flow[(wind,demand),2030,1,2:2]
+ LO bounds    flow[(wind,demand),2030,1,3:3] 0
+ PL bounds    flow[(wind,demand),2030,1,3:3]
+ LO bounds    flow[(wind,demand),2030,1,4:4] 0
+ PL bounds    flow[(wind,demand),2030,1,4:4]
+ LO bounds    flow[(wind,demand),2030,1,5:5] 0
+ PL bounds    flow[(wind,demand),2030,1,5:5]
+ LO bounds    flow[(wind,demand),2030,1,6:6] 0
+ PL bounds    flow[(wind,demand),2030,1,6:6]
+ LO bounds    flow[(wind,demand),2030,1,7:7] 0
+ PL bounds    flow[(wind,demand),2030,1,7:7]
+ LO bounds    flow[(wind,demand),2030,1,8:8] 0
+ PL bounds    flow[(wind,demand),2030,1,8:8]
+ LO bounds    flow[(wind,demand),2030,1,9:9] 0
+ PL bounds    flow[(wind,demand),2030,1,9:9]
+ LO bounds    flow[(wind,demand),2030,1,10:10] 0
+ PL bounds    flow[(wind,demand),2030,1,10:10]
+ LO bounds    flow[(wind,demand),2030,1,11:11] 0
+ PL bounds    flow[(wind,demand),2030,1,11:11]
+ LO bounds    flow[(wind,demand),2030,1,12:12] 0
+ PL bounds    flow[(wind,demand),2030,1,12:12]
+ LO bounds    flow[(wind,demand),2030,1,13:13] 0
+ PL bounds    flow[(wind,demand),2030,1,13:13]
+ LO bounds    flow[(wind,demand),2030,1,14:14] 0
+ PL bounds    flow[(wind,demand),2030,1,14:14]
+ LO bounds    flow[(wind,demand),2030,1,15:15] 0
+ PL bounds    flow[(wind,demand),2030,1,15:15]
+ LO bounds    flow[(wind,demand),2030,1,16:16] 0
+ PL bounds    flow[(wind,demand),2030,1,16:16]
+ LO bounds    flow[(wind,demand),2030,1,17:17] 0
+ PL bounds    flow[(wind,demand),2030,1,17:17]
+ LO bounds    flow[(wind,demand),2030,1,18:18] 0
+ PL bounds    flow[(wind,demand),2030,1,18:18]
+ LO bounds    flow[(wind,demand),2030,1,19:19] 0
+ PL bounds    flow[(wind,demand),2030,1,19:19]
+ LO bounds    flow[(wind,demand),2030,1,20:20] 0
+ PL bounds    flow[(wind,demand),2030,1,20:20]
+ LO bounds    flow[(wind,demand),2030,1,21:21] 0
+ PL bounds    flow[(wind,demand),2030,1,21:21]
+ LO bounds    flow[(wind,demand),2030,1,22:22] 0
+ PL bounds    flow[(wind,demand),2030,1,22:22]
+ LO bounds    flow[(wind,demand),2030,1,23:23] 0
+ PL bounds    flow[(wind,demand),2030,1,23:23]
+ LO bounds    flow[(wind,demand),2030,1,24:24] 0
+ PL bounds    flow[(wind,demand),2030,1,24:24]
  LO bounds    flow[(solar,demand),2030,1,1:1] 0
  PL bounds    flow[(solar,demand),2030,1,1:1]
  LO bounds    flow[(solar,demand),2030,1,2:2] 0
@@ -3070,54 +3145,6 @@ BOUNDS
  PL bounds    flow[(solar,demand),2030,1,23:23]
  LO bounds    flow[(solar,demand),2030,1,24:24] 0
  PL bounds    flow[(solar,demand),2030,1,24:24]
- LO bounds    flow[(ens,demand),2030,1,1:1] 0
- PL bounds    flow[(ens,demand),2030,1,1:1]
- LO bounds    flow[(ens,demand),2030,1,2:2] 0
- PL bounds    flow[(ens,demand),2030,1,2:2]
- LO bounds    flow[(ens,demand),2030,1,3:3] 0
- PL bounds    flow[(ens,demand),2030,1,3:3]
- LO bounds    flow[(ens,demand),2030,1,4:4] 0
- PL bounds    flow[(ens,demand),2030,1,4:4]
- LO bounds    flow[(ens,demand),2030,1,5:5] 0
- PL bounds    flow[(ens,demand),2030,1,5:5]
- LO bounds    flow[(ens,demand),2030,1,6:6] 0
- PL bounds    flow[(ens,demand),2030,1,6:6]
- LO bounds    flow[(ens,demand),2030,1,7:7] 0
- PL bounds    flow[(ens,demand),2030,1,7:7]
- LO bounds    flow[(ens,demand),2030,1,8:8] 0
- PL bounds    flow[(ens,demand),2030,1,8:8]
- LO bounds    flow[(ens,demand),2030,1,9:9] 0
- PL bounds    flow[(ens,demand),2030,1,9:9]
- LO bounds    flow[(ens,demand),2030,1,10:10] 0
- PL bounds    flow[(ens,demand),2030,1,10:10]
- LO bounds    flow[(ens,demand),2030,1,11:11] 0
- PL bounds    flow[(ens,demand),2030,1,11:11]
- LO bounds    flow[(ens,demand),2030,1,12:12] 0
- PL bounds    flow[(ens,demand),2030,1,12:12]
- LO bounds    flow[(ens,demand),2030,1,13:13] 0
- PL bounds    flow[(ens,demand),2030,1,13:13]
- LO bounds    flow[(ens,demand),2030,1,14:14] 0
- PL bounds    flow[(ens,demand),2030,1,14:14]
- LO bounds    flow[(ens,demand),2030,1,15:15] 0
- PL bounds    flow[(ens,demand),2030,1,15:15]
- LO bounds    flow[(ens,demand),2030,1,16:16] 0
- PL bounds    flow[(ens,demand),2030,1,16:16]
- LO bounds    flow[(ens,demand),2030,1,17:17] 0
- PL bounds    flow[(ens,demand),2030,1,17:17]
- LO bounds    flow[(ens,demand),2030,1,18:18] 0
- PL bounds    flow[(ens,demand),2030,1,18:18]
- LO bounds    flow[(ens,demand),2030,1,19:19] 0
- PL bounds    flow[(ens,demand),2030,1,19:19]
- LO bounds    flow[(ens,demand),2030,1,20:20] 0
- PL bounds    flow[(ens,demand),2030,1,20:20]
- LO bounds    flow[(ens,demand),2030,1,21:21] 0
- PL bounds    flow[(ens,demand),2030,1,21:21]
- LO bounds    flow[(ens,demand),2030,1,22:22] 0
- PL bounds    flow[(ens,demand),2030,1,22:22]
- LO bounds    flow[(ens,demand),2030,1,23:23] 0
- PL bounds    flow[(ens,demand),2030,1,23:23]
- LO bounds    flow[(ens,demand),2030,1,24:24] 0
- PL bounds    flow[(ens,demand),2030,1,24:24]
  LO bounds    assets_investment[2030,ccgt] 0
  UP bounds    assets_investment[2030,ccgt] 50
  LO bounds    assets_investment[2030,wind] 0

@@ -175,6 +175,8 @@ end
 Compute the dual variables for the given model.
 
 If the model does not have dual variables, this function fixes the discrete variables, optimizes the model, and then computes the dual variables.
+The function that undoes the fixing is stored in `model.ext[:undo_fix_discrete_variables]`, so the
+model can be reused (e.g., in the rolling horizon) with [`undo_fix_discrete_variables!`](@ref).
 
 ## Arguments
 - `model`: The model for which to compute the dual variables.
@@ -185,7 +187,7 @@ A named tuple containing the dual variables of selected constraints.
 function compute_dual_variables!(model)
     try
         if !JuMP.has_duals(model)
-            JuMP.fix_discrete_variables(model)
+            model.ext[:undo_fix_discrete_variables] = JuMP.fix_discrete_variables(model)
             JuMP.optimize!(model)
         end
 
@@ -193,4 +195,18 @@ function compute_dual_variables!(model)
     catch
         return nothing
     end
+end
+
+"""
+    undo_fix_discrete_variables!(model)
+
+Undo the fixing of the discrete variables done by [`compute_dual_variables!`](@ref), if any.
+This restores the bounds and integrality of the discrete variables and invalidates the current solution.
+"""
+function undo_fix_discrete_variables!(model)
+    undo = pop!(model.ext, :undo_fix_discrete_variables, nothing)
+    if !isnothing(undo)
+        undo()
+    end
+    return nothing
 end

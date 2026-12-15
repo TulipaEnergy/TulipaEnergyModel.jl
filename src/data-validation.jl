@@ -79,6 +79,11 @@ function validate_data!(connection)
             false,
         ),
         (
+            "unit commitment initial state is consistent",
+            _validate_unit_commitment_initial_state!,
+            false,
+        ),
+        (
             "consistency between asset_commission and asset_both",
             _validate_asset_commission_and_asset_both_consistency!,
             false,
@@ -906,6 +911,146 @@ function _validate_maximum_up_time_not_less_than_minimum_up_time!(error_messages
         push!(
             error_messages,
             "Incorrect maximum_up_time = $(row.maximum_up_time) for asset '$(row.asset)' in 'asset'. The maximum_up_time should be greater than or equal to minimum_up_time = $(row.minimum_up_time).",
+        )
+    end
+
+    return error_messages
+end
+
+function _validate_unit_commitment_initial_state!(error_messages, connection)
+    # The initial state columns only make sense for assets with unit commitment
+    for row in DuckDB.query(
+        connection,
+        "SELECT asset_milestone.asset, asset_milestone.milestone_year
+        FROM asset_milestone
+        LEFT JOIN asset
+            ON asset_milestone.asset = asset.asset
+        WHERE asset.unit_commitment = 'none'
+            AND (
+                asset_milestone.initial_units_on IS NOT NULL
+                OR asset_milestone.initial_units_on_duration IS NOT NULL
+                OR asset_milestone.initial_units_off_duration IS NOT NULL
+                OR asset_milestone.initial_output_flow IS NOT NULL
+            )
+        ORDER BY asset_milestone.asset, asset_milestone.milestone_year
+        ",
+    )
+        push!(
+            error_messages,
+            "Unexpected unit commitment initial state for asset '$(row.asset)' and milestone_year $(row.milestone_year) in 'asset_milestone'. The columns 'initial_units_on', 'initial_units_on_duration', 'initial_units_off_duration', and 'initial_output_flow' can only be used for assets with unit_commitment different from 'none'.",
+        )
+    end
+
+    # The durations are only used by the minimum/maximum up/down time constraints
+    for row in DuckDB.query(
+        connection,
+        "SELECT asset_milestone.asset, asset_milestone.milestone_year, asset.unit_commitment
+        FROM asset_milestone
+        LEFT JOIN asset
+            ON asset_milestone.asset = asset.asset
+        WHERE asset.unit_commitment = 'basic'
+            AND (
+                asset_milestone.initial_units_on_duration IS NOT NULL
+                OR asset_milestone.initial_units_off_duration IS NOT NULL
+            )
+        ORDER BY asset_milestone.asset, asset_milestone.milestone_year
+        ",
+    )
+        push!(
+            error_messages,
+            "Unexpected 'initial_units_on_duration' or 'initial_units_off_duration' for asset '$(row.asset)' and milestone_year $(row.milestone_year) in 'asset_milestone'. These columns can only be used for assets with unit_commitment = '3var', but the asset has unit_commitment = '$(row.unit_commitment)'.",
+        )
+    end
+
+    # Durations and initial output flow are defined with respect to the initial units on
+    for row in DuckDB.query(
+        connection,
+        "SELECT asset_milestone.asset, asset_milestone.milestone_year
+        FROM asset_milestone
+        LEFT JOIN asset
+            ON asset_milestone.asset = asset.asset
+        WHERE asset.unit_commitment != 'none'
+            AND asset_milestone.initial_units_on IS NULL
+            AND (
+                asset_milestone.initial_units_on_duration IS NOT NULL
+                OR asset_milestone.initial_units_off_duration IS NOT NULL
+                OR asset_milestone.initial_output_flow IS NOT NULL
+            )
+        ORDER BY asset_milestone.asset, asset_milestone.milestone_year
+        ",
+    )
+        push!(
+            error_messages,
+            "Missing 'initial_units_on' for asset '$(row.asset)' and milestone_year $(row.milestone_year) in 'asset_milestone'. The columns 'initial_units_on_duration', 'initial_units_off_duration', and 'initial_output_flow' require 'initial_units_on'.",
+        )
+    end
+
+    for row in DuckDB.query(
+        connection,
+        "SELECT asset_milestone.asset, asset_milestone.milestone_year, asset_milestone.initial_units_on
+        FROM asset_milestone
+        LEFT JOIN asset
+            ON asset_milestone.asset = asset.asset
+        WHERE asset.unit_commitment != 'none'
+            AND asset.unit_commitment_integer
+            AND asset_milestone.initial_units_on != ROUND(asset_milestone.initial_units_on)
+        ORDER BY asset_milestone.asset, asset_milestone.milestone_year
+        ",
+    )
+        push!(
+            error_messages,
+            "Incorrect initial_units_on = $(row.initial_units_on) for asset '$(row.asset)' and milestone_year $(row.milestone_year) in 'asset_milestone'. The initial_units_on should be an integer because unit_commitment_integer = true.",
+        )
+    end
+
+    # Investable assets can have more units than the initial ones, so the check is only for
+    # non-investable assets
+    for row in DuckDB.query(
+        connection,
+        "WITH initial_units AS (
+            SELECT asset, milestone_year, SUM(initial_units) AS initial_units
+            FROM asset_both
+            GROUP BY asset, milestone_year
+        )
+        SELECT asset_milestone.asset, asset_milestone.milestone_year,
+            asset_milestone.initial_units_on, initial_units.initial_units
+        FROM asset_milestone
+        LEFT JOIN asset
+            ON asset_milestone.asset = asset.asset
+        LEFT JOIN initial_units
+            ON asset_milestone.asset = initial_units.asset
+            AND asset_milestone.milestone_year = initial_units.milestone_year
+        WHERE asset.unit_commitment != 'none'
+            AND NOT asset_milestone.investable
+            AND asset_milestone.initial_units_on > COALESCE(initial_units.initial_units, 0)
+        ORDER BY asset_milestone.asset, asset_milestone.milestone_year
+        ",
+    )
+        push!(
+            error_messages,
+            "Incorrect initial_units_on = $(row.initial_units_on) for asset '$(row.asset)' and milestone_year $(row.milestone_year) in 'asset_milestone'. The initial_units_on should be less than or equal to the initial units = $(coalesce(row.initial_units, 0.0)) of the non-investable asset.",
+        )
+    end
+
+    for row in DuckDB.query(
+        connection,
+        "SELECT asset_milestone.asset, asset_milestone.milestone_year,
+            asset_milestone.initial_output_flow,
+            asset.min_operating_point * asset.capacity * asset_milestone.initial_units_on AS lower_limit,
+            asset.capacity * asset_milestone.initial_units_on AS upper_limit
+        FROM asset_milestone
+        LEFT JOIN asset
+            ON asset_milestone.asset = asset.asset
+        WHERE asset.unit_commitment != 'none'
+            AND asset_milestone.initial_output_flow NOT BETWEEN
+                asset.min_operating_point * asset.capacity * asset_milestone.initial_units_on
+                AND asset.capacity * asset_milestone.initial_units_on
+        ORDER BY asset_milestone.asset, asset_milestone.milestone_year
+        ",
+    )
+        push!(
+            error_messages,
+            "Incorrect initial_output_flow = $(row.initial_output_flow) for asset '$(row.asset)' and milestone_year $(row.milestone_year) in 'asset_milestone'. The initial_output_flow should be between min_operating_point * capacity * initial_units_on = $(row.lower_limit) and capacity * initial_units_on = $(row.upper_limit).",
         )
     end
 

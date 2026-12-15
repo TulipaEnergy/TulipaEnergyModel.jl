@@ -141,7 +141,25 @@ function run_rolling_horizon(
     # Loop over the windows, solve, save, update, repeat
     solved = true
     for (window_id, window_start) in enumerate(1:move_forward:horizon_length)
-        # Update Parameters in the model (even for the first time)
+        # Update Parameters in the model
+        # The scalar parameters are updated first because they use the solution of the
+        # previous window, which is not available after any parameter is updated
+        if window_id > 1 # Don't try to update the first initial values
+            _log_detailed(
+                show_log,
+                "[$(timestamp())] Updating scalar parameters for window $window_id",
+            )
+            @timeit to "update scalar parameters" update_scalar_parameters!(
+                energy_problem.variables,
+                energy_problem.expressions,
+                energy_problem.constraints,
+                connection,
+                move_forward,
+            )
+            # The discrete variables were fixed to compute the duals of the previous window
+            undo_fix_discrete_variables!(energy_problem.model)
+        end
+        # The profiles are updated even for the first time
         _log_detailed(
             show_log,
             "[$(timestamp())] Updating rolling horizon profiles for window $window_id",
@@ -151,18 +169,6 @@ function run_rolling_horizon(
             window_start,
             window_start + opt_window_length - 1,
         )
-        if window_id > 1 # Don't try to update the first initial values
-            _log_detailed(
-                show_log,
-                "[$(timestamp())] Updating scalar parameters for window $window_id",
-            )
-            @timeit to "update scalar parameters" update_scalar_parameters!(
-                energy_problem.variables,
-                energy_problem.expressions,
-                connection,
-                move_forward,
-            )
-        end
 
         _log_minimal(show_log, "[$(timestamp())] Solving rolling horizon window $window_id")
         @timeit to "Solve internal rolling horizon model" solve_model!(energy_problem)

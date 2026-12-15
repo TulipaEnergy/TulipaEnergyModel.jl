@@ -7,7 +7,8 @@ In this tutorial you will:
 1. Compare `none`, `basic`, and `3var` unit commitment on one hourly week.
 2. Inspect `units_on`, `start_up`, and `shut_down`.
 3. Limit how long the units can stay on with a maximum up time.
-4. Coarsen the resolution of unit commitment variables and measure the resulting size and accuracy tradeoff.
+4. Start the week from a given commitment state.
+5. Coarsen the resolution of unit commitment variables and measure the resulting size and accuracy tradeoff.
 
 For the formulation, see [Unit Commitment Constraints](@ref uc-constraints). The configuration parameters are described in [Unit Commitment constraints](@ref unit-commitment-setup), and the resolution details are covered in [Flexible Time Resolution in the Unit Commitment and Ramping Constraints](@ref flex-time-res-uc).
 
@@ -83,6 +84,7 @@ function run_uc_case(
     minimum_up_time = nothing,
     minimum_down_time = nothing,
     maximum_up_time = nothing,
+    ccgt_initial_state = (;),
     asset_partition = 1,
     flow_partition = nothing,
 )
@@ -150,6 +152,14 @@ function run_uc_case(
                 ('ccgt', 'e_demand', 2030, 1, '$flow_partition', 'uniform'),
                 ('ocgt', 'e_demand', 2030, 1, '$flow_partition', 'uniform')
             ) AS partitions(from_asset, to_asset, milestone_year, rep_period, partition, specification)
+        """)
+    end
+
+    for (column, value) in pairs(ccgt_initial_state)
+        DuckDB.query(connection, """
+            UPDATE asset_milestone
+            SET $column = $value
+            WHERE asset = 'ccgt'
         """)
     end
 
@@ -409,6 +419,44 @@ comparison
 ```
 
 `none` is the least restrictive model. `basic` adds commitment and minimum-output logic, while `3var` adds transition variables and minimum up/down-time logic. The maximum up time adds constraints, but no variables, to the `3var` model.
+
+### Initial state
+
+The tutorial data does not define an initial state, so the commitment of the first hour is linked to the last hour of the week (cyclic condition), and only the change between these two hours counts as a start-up or shut-down. The optional [initial state](@ref unit-commitment-initial-state-setup) columns of `asset_milestone` fix the commitment before the first hour instead. Assume that two `ccgt` units have been on for 4 hours and the other two have been off for 2 hours:
+
+```@example unit-commitment
+initial_connection, initial_problem, _ = run_uc_case(
+    "3var";
+    ccgt_initial_state = (
+        initial_units_on = 2,
+        initial_units_on_duration = 4,
+        initial_units_off_duration = 2,
+    ),
+)
+(initial_state_objective = initial_problem.objective_value,
+ cyclic_objective = threevar_problem.objective_value)
+```
+
+With the 12-hour minimum up time, the two initially-on units must stay on during the first 8 hours, and with the 8-hour minimum down time, the two initially-off units must stay off during the first 6 hours. The last hour must also have at least two units on, so the model cannot benefit from ending the week with fewer units on than at its start.
+
+```@example unit-commitment
+ccgt_units_on_initial = filter(row -> row.asset == "ccgt", TIO.get_table(initial_connection, "var_units_on"))
+plot(
+    ccgt_units_on.time_block_start,
+    ccgt_units_on.solution;
+    seriestype = :steppost,
+    label = "units on (cyclic condition)",
+    xlabel = "Hour",
+    ylabel = "Units",
+    xlims = (1, 48),
+)
+plot!(
+    ccgt_units_on_initial.time_block_start,
+    ccgt_units_on_initial.solution;
+    seriestype = :steppost,
+    label = "units on (initial state)",
+)
+```
 
 ## Part 2: coarser commitment resolution
 

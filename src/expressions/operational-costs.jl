@@ -610,7 +610,6 @@ function _query_uc_transition_operational_cost_per_scenario_indices(
                 ON var.milestone_year = rp_weight.milestone_year
                 AND var.rep_period = rp_weight.rep_period
             WHERE obj.$(uc_transition)_cost IS NOT NULL
-                AND var.time_block_start > 1
             GROUP BY rp_weight.scenario
         )
         SELECT

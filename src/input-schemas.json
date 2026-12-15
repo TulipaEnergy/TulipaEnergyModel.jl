@@ -362,6 +362,15 @@
       "description": "Name of the asset. Same as the one in the `asset` table.",
       "type": "VARCHAR"
     },
+    "initial_output_flow": {
+      "constraints": {
+        "minimum": 0
+      },
+      "default": null,
+      "description": "Total outgoing flow of the asset in the timestep before the start of each representative period. Used by the unit commitment ramping and start-up/shut-down output limits in the first time block. Requires `initial_units_on`. If null, empty, or missing, the ramping constraints in the first time block are cyclic when `initial_units_on` is also null, and are skipped (except the start-up limit) otherwise.",
+      "type": "DOUBLE",
+      "unit_of_measure": "MW"
+    },
     "initial_storage_level": {
       "constraints": {
         "maximum": 1,
@@ -371,6 +380,33 @@
       "description": "The initial storage level as a fraction of the available storage energy capacity at the beginning of the optimization. The final storage level needs to be above this initial value. If the initial value is null, empty, or missing, it will be optimized using a cycling constraint that links the last period to the initial period.",
       "type": "DOUBLE",
       "unit_of_measure": "p.u."
+    },
+    "initial_units_off_duration": {
+      "constraints": {
+        "minimum": 0
+      },
+      "default": null,
+      "description": "Number of hours that the initially offline units (i.e., available units minus `initial_units_on`) have been offline before the start of each representative period. Applies to 3var unit commitment and requires `initial_units_on`. If null, empty, or missing, the minimum down time of the initially offline units is considered satisfied.",
+      "type": "DOUBLE",
+      "unit_of_measure": "h"
+    },
+    "initial_units_on": {
+      "constraints": {
+        "minimum": 0
+      },
+      "default": null,
+      "description": "Number of units online in the timestep before the start of each representative period. Applies to unit commitment assets. If null, empty, or missing, the unit commitment constraints are cyclic within each representative period, i.e., the last time block is linked to the first one. If defined, the units online at the end of each representative period need to be above this initial value (except in rolling horizon).",
+      "type": "DOUBLE",
+      "unit_of_measure": "number"
+    },
+    "initial_units_on_duration": {
+      "constraints": {
+        "minimum": 0
+      },
+      "default": null,
+      "description": "Number of hours that the initially online units (i.e., `initial_units_on`) have been online before the start of each representative period. Applies to 3var unit commitment and requires `initial_units_on`. If null, empty, or missing, the minimum up time of the initially online units is considered satisfied and the maximum up time count starts at the first timestep.",
+      "type": "DOUBLE",
+      "unit_of_measure": "h"
     },
     "investable": {
       "default": false,
