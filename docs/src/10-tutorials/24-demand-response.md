@@ -76,7 +76,7 @@ Each displayed deviation is a block-level power change. The recovery equality we
 Level 2 keeps the same shifts and recovery windows, while limiting cumulative net shifting within each window. The two fractions are independent and are measured against that window's baseline demand volume.
 
 ```@example demand-response
-saturation_connection = DBInterface.connect(DuckDB.DB)
+saturation_connection = DuckDB.DBInterface.connect(DuckDB.DB)
 TIO.read_csv_folder(saturation_connection, input_dir)
 TEM.populate_with_defaults!(saturation_connection)
 
