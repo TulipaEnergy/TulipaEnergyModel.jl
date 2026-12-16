@@ -121,12 +121,24 @@ function add_demand_response_constraints!(connection, model, variables, constrai
         )
     end
 
-    _add_demand_response_saturation_constraints!(connection, model, variables, constraints, profiles)
+    _add_demand_response_saturation_constraints!(
+        connection,
+        model,
+        variables,
+        constraints,
+        profiles,
+    )
 
     return
 end
 
-function _add_demand_response_saturation_constraints!(connection, model, variables, constraints, profiles)
+function _add_demand_response_saturation_constraints!(
+    connection,
+    model,
+    variables,
+    constraints,
+    profiles,
+)
     saturation_variables = variables[:dr_saturation].container
     baseline_volume_by_window = Dict{Tuple{String,Int,Int,Int},Float64}()
 
@@ -161,12 +173,8 @@ function _add_demand_response_saturation_constraints!(connection, model, variabl
             1.0,
         )
         block_duration = row.time_block_end - row.time_block_start + 1
-        window_key = (
-            row.asset::String,
-            Int(row.milestone_year),
-            Int(row.rep_period),
-            Int(row.window_id),
-        )
+        window_key =
+            (row.asset::String, Int(row.milestone_year), Int(row.rep_period), Int(row.window_id))
         baseline_volume_by_window[window_key] =
             get(baseline_volume_by_window, window_key, 0.0) +
             demand_profile * row.peak_demand * block_duration
@@ -206,10 +214,12 @@ function _add_demand_response_saturation_constraints!(connection, model, variabl
                     # The RP timestep duration cancels in this normalized ratio.
                     @constraint(
                         model,
-                        saturation == previous_saturation +
-                        (variables[:dr_demand_increase].container[row.increase_id] -
-                         variables[:dr_demand_decrease].container[row.decrease_id]) *
-                        row.block_duration / denominator,
+                        saturation ==
+                        previous_saturation +
+                        (
+                            variables[:dr_demand_increase].container[row.increase_id] -
+                            variables[:dr_demand_decrease].container[row.decrease_id]
+                        ) * row.block_duration / denominator,
                         base_name = "dr_saturation[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 end for row in DuckDB.query(

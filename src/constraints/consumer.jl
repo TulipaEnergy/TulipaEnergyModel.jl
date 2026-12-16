@@ -26,8 +26,8 @@ function add_consumer_constraints!(connection, model, variables, constraints, pr
                     var = variables[:flow].container[row.loop_var_id]
                     @constraint(
                         model,
-                        incoming_flow - outgoing_flow - var * row.peak_demand - demand_response_term in
-                        consumer_balance_sense,
+                        incoming_flow - outgoing_flow - var * row.peak_demand -
+                        demand_response_term in consumer_balance_sense,
                         base_name = "consumer_balance[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 else
@@ -41,8 +41,8 @@ function add_consumer_constraints!(connection, model, variables, constraints, pr
                     )
                     @constraint(
                         model,
-                        incoming_flow - outgoing_flow - demand_agg * row.peak_demand - demand_response_term in
-                        consumer_balance_sense,
+                        incoming_flow - outgoing_flow - demand_agg * row.peak_demand -
+                        demand_response_term in consumer_balance_sense,
                         base_name = "consumer_balance[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 end

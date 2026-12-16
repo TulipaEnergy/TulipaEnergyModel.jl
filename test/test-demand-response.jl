@@ -1,9 +1,5 @@
 @testsnippet DemandResponseSetup begin
-    function _dr_tiny_fixture(;
-        max_shift_fraction = 0.2,
-        transaction_cost = 0.0,
-        window_blocks = 2,
-    )
+    function _dr_tiny_fixture(; max_shift_fraction = 0.2, transaction_cost = 0.0, window_blocks = 2)
         dir = joinpath(INPUT_FOLDER, "Tiny")
         connection = DBInterface.connect(DuckDB.DB)
         _read_csv_folder(connection, dir)
@@ -60,12 +56,8 @@ end
     TulipaEnergyModel.create_model!(baseline)
     TulipaEnergyModel.solve_model!(baseline)
 
-    n_dr = only(
-        DuckDB.query(
-            baseline_connection,
-            "SELECT COUNT(*) AS n FROM var_dr_demand_increase",
-        ),
-    ).n
+    n_dr =
+        only(DuckDB.query(baseline_connection, "SELECT COUNT(*) AS n FROM var_dr_demand_increase")).n
     @test n_dr == 0
     @test baseline.objective_value !== nothing
 end
@@ -75,22 +67,14 @@ end
     connection = _dr_tiny_fixture(; window_blocks = 2)
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
 
-    n_inc = only(
-        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_demand_increase"),
-    ).n
-    n_dec = only(
-        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_demand_decrease"),
-    ).n
-    n_saturation = only(
-        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_saturation"),
-    ).n
+    n_inc = only(DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_demand_increase")).n
+    n_dec = only(DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_demand_decrease")).n
+    n_saturation = only(DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_saturation")).n
     @test n_inc > 0
     @test n_inc == n_dec
     @test n_saturation == 0
 
-    n_windows = only(
-        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM cons_dr_window_balance"),
-    ).n
+    n_windows = only(DuckDB.query(connection, "SELECT COUNT(*) AS n FROM cons_dr_window_balance")).n
     expected_windows = only(
         DuckDB.query(
             connection,
@@ -233,12 +217,9 @@ end
     )
 
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
-    n_states = only(
-        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_saturation"),
-    ).n
-    n_state_constraints = only(
-        DuckDB.query(connection, "SELECT COUNT(*) AS n FROM cons_dr_saturation"),
-    ).n
+    n_states = only(DuckDB.query(connection, "SELECT COUNT(*) AS n FROM var_dr_saturation")).n
+    n_state_constraints =
+        only(DuckDB.query(connection, "SELECT COUNT(*) AS n FROM cons_dr_saturation")).n
     @test n_states > 0
     @test n_state_constraints == n_states
 
@@ -260,10 +241,8 @@ end
     @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
     TulipaEnergyModel.save_solution!(energy_problem)
     @test all(
-        -0.05 - 1e-6 <= row.solution <= 0.1 + 1e-6 for row in DuckDB.query(
-            connection,
-            "SELECT solution FROM var_dr_saturation",
-        )
+        -0.05 - 1e-6 <= row.solution <= 0.1 + 1e-6 for
+        row in DuckDB.query(connection, "SELECT solution FROM var_dr_saturation")
     )
 end
 
@@ -332,9 +311,10 @@ end
     @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
     TulipaEnergyModel.save_solution!(energy_problem)
 
-    net_by_window = collect(DuckDB.query(
-        connection,
-        "SELECT w.window_id,
+    net_by_window = collect(
+        DuckDB.query(
+            connection,
+            "SELECT w.window_id,
                 SUM((COALESCE(i.solution, 0.0) - COALESCE(d.solution, 0.0))
                     * (i.time_block_end - i.time_block_start + 1)) AS net_mwh
          FROM cons_dr_window_balance AS w
@@ -350,7 +330,8 @@ end
           AND d.time_block_end = i.time_block_end
          GROUP BY w.window_id
          ORDER BY w.window_id",
-    ))
+        ),
+    )
     @test length(net_by_window) == 2
     @test all(abs(row.net_mwh) < 1e-6 for row in net_by_window)
 end
@@ -375,9 +356,10 @@ end
     )
     TulipaEnergyModel.EnergyProblem(connection)
 
-    windows_by_rep_period = collect(DuckDB.query(
-        connection,
-        "WITH dr_blocks AS (
+    windows_by_rep_period = collect(
+        DuckDB.query(
+            connection,
+            "WITH dr_blocks AS (
             SELECT asset, milestone_year, rep_period, COUNT(*) AS n_blocks
             FROM var_dr_demand_increase
             WHERE asset = 'e_demand'
@@ -407,7 +389,8 @@ end
             ON blocks.milestone_year = rep_periods_data.milestone_year
             AND blocks.rep_period = rep_periods_data.rep_period
          ORDER BY blocks.milestone_year, blocks.rep_period",
-    ))
+        ),
+    )
 
     @test length(windows_by_rep_period) > 1
     for row in windows_by_rep_period
@@ -450,8 +433,7 @@ end
          WHERE asset = 'demand' AND rep_period = 1
          ORDER BY time_block_start",
     ))
-    @test [(row.time_block_start, row.time_block_end) for row in blocks] ==
-          [(1, 5), (6, 10), (11, 15), (16, 24)]
+    @test [(row.time_block_start, row.time_block_end) for row in blocks] == [(1, 5), (6, 10), (11, 15), (16, 24)]
 
     windows = collect(DuckDB.query(
         connection,
@@ -477,9 +459,10 @@ end
     end
 
     TulipaEnergyModel.save_solution!(energy_problem)
-    net_by_window = collect(DuckDB.query(
-        connection,
-        "SELECT w.window_id,
+    net_by_window = collect(
+        DuckDB.query(
+            connection,
+            "SELECT w.window_id,
                 SUM((COALESCE(i.solution, 0.0) - COALESCE(d.solution, 0.0))
                     * (i.time_block_end - i.time_block_start + 1)) AS net_mwh
          FROM cons_dr_window_balance AS w
@@ -494,7 +477,8 @@ end
                     AND d.time_block_start = i.time_block_start
                     AND d.time_block_end = i.time_block_end
          GROUP BY w.window_id",
-    ))
+        ),
+    )
 
     for row in net_by_window
         @test abs(row.net_mwh) < 1e-6

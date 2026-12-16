@@ -1,4 +1,4 @@
-"""Add nullable saturation-fraction columns to asset-milestone CSVs."""
+"""Migrate demand-response columns and defaults in input CSVs."""
 
 from pathlib import Path
 
@@ -13,6 +13,7 @@ SATURATION_COLUMNS = (
     "dr_saturation_up_fraction",
     "dr_saturation_down_fraction",
 )
+DEMAND_RESPONSE_METHOD_COLUMN = "demand_response_method"
 
 
 def migrate(path: Path) -> None:
@@ -44,7 +45,44 @@ def migrate(path: Path) -> None:
     connection.close()
 
 
+def migrate_asset(path: Path) -> None:
+    source = path.resolve().as_posix().replace("'", "''")
+    connection = duckdb.connect()
+    connection.execute(
+        f"CREATE TABLE asset AS "
+        f"SELECT * FROM read_csv('{source}', header = true, all_varchar = true)"
+    )
+    columns = [row[0] for row in connection.execute("DESCRIBE asset").fetchall()]
+    if DEMAND_RESPONSE_METHOD_COLUMN not in columns:
+        connection.close()
+        return
+
+    missing_values = connection.execute(
+        f"SELECT COUNT(*) FROM asset "
+        f"WHERE {DEMAND_RESPONSE_METHOD_COLUMN} IS NULL "
+        f"OR trim({DEMAND_RESPONSE_METHOD_COLUMN}) = ''"
+    ).fetchone()[0]
+    if not missing_values:
+        connection.close()
+        return
+
+    connection.execute(
+        f"UPDATE asset SET {DEMAND_RESPONSE_METHOD_COLUMN} = 'none' "
+        f"WHERE {DEMAND_RESPONSE_METHOD_COLUMN} IS NULL "
+        f"OR trim({DEMAND_RESPONSE_METHOD_COLUMN}) = ''"
+    )
+    existing_columns = ", ".join(f'"{column}"' for column in columns)
+    connection.execute(
+        f"COPY (SELECT {existing_columns} FROM asset) "
+        f"TO '{source}' (HEADER, DELIMITER ',')"
+    )
+    print(f"{path}: set {missing_values} blank demand-response method value(s) to none")
+    connection.close()
+
+
 for root in DATA_ROOTS:
     if root.exists():
+        for path in sorted(root.rglob("asset.csv")):
+            migrate_asset(path)
         for path in sorted(root.rglob("asset-milestone.csv")):
             migrate(path)

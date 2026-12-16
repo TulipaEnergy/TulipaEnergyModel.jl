@@ -34,6 +34,18 @@
       "description": "Is the sense of the consumer balance constraint, equal to, greater than or less than.",
       "type": "VARCHAR"
     },
+    "demand_response_method": {
+      "constraints": {
+        "oneOf": [
+          "none",
+          "shifting_with_recovery",
+          "shifting_with_recovery_and_saturation"
+        ]
+      },
+      "default": "none",
+      "description": "Demand response method for consumer assets. 'none' disables demand response, 'shifting_with_recovery' enables simple shifting, and 'shifting_with_recovery_and_saturation' also limits cumulative shifting within each recovery window.",
+      "type": "VARCHAR"
+    },
     "discount_rate": {
       "constraints": {
         "minimum": 0
@@ -221,18 +233,6 @@
       "default": "aggregated",
       "description": "How vintage units are treated. It only applies to producer, storage, or conversion assets.",
       "type": "VARCHAR"
-    },
-    "demand_response_method": {
-      "constraints": {
-        "oneOf": [
-          "none",
-          "shifting_with_recovery",
-          "shifting_with_recovery_and_saturation"
-        ]
-      },
-      "default": "none",
-      "description": "Demand response method for consumer assets. 'none' disables demand response, 'shifting_with_recovery' enables simple shifting, and 'shifting_with_recovery_and_saturation' also limits cumulative shifting within each recovery window.",
-      "type": "VARCHAR"
     }
   },
   "asset_both": {
@@ -374,6 +374,54 @@
       "description": "Name of the asset. Same as the one in the `asset` table.",
       "type": "VARCHAR"
     },
+    "dr_max_shift_fraction": {
+      "constraints": {
+        "maximum": 1,
+        "minimum": 0
+      },
+      "default": 0,
+      "description": "Maximum instantaneous demand shift as a portion of baseline demand in each time block, for either shifting-with-recovery method.",
+      "type": "DOUBLE",
+      "unit_of_measure": "p.u."
+    },
+    "dr_saturation_down_fraction": {
+      "constraints": {
+        "maximum": 1,
+        "minimum": 0
+      },
+      "default": null,
+      "description": "Maximum cumulative demand reduction as a fraction of baseline demand volume in each recovery window. Required when `demand_response_method = 'shifting_with_recovery_and_saturation'`.",
+      "type": "DOUBLE",
+      "unit_of_measure": "p.u."
+    },
+    "dr_saturation_up_fraction": {
+      "constraints": {
+        "maximum": 1,
+        "minimum": 0
+      },
+      "default": null,
+      "description": "Maximum cumulative demand increase as a fraction of baseline demand volume in each recovery window. Required when `demand_response_method = 'shifting_with_recovery_and_saturation'`.",
+      "type": "DOUBLE",
+      "unit_of_measure": "p.u."
+    },
+    "dr_transaction_cost": {
+      "constraints": {
+        "minimum": 0
+      },
+      "default": 1e-06,
+      "description": "Small default transaction-cost regularizer per unit of upward shifted demand energy. Set an asset-specific economic value when known; use 0 to disable the regularizer.",
+      "type": "DOUBLE",
+      "unit_of_measure": "CUR/MWh"
+    },
+    "dr_window_blocks": {
+      "constraints": {
+        "minimum": 1
+      },
+      "default": 1,
+      "description": "Length of each recovery window in DR time blocks for either shifting-with-recovery method. Each window must net to zero shifted volume.",
+      "type": "INTEGER",
+      "unit_of_measure": "number"
+    },
     "initial_output_flow": {
       "constraints": {
         "minimum": 0
@@ -509,54 +557,6 @@
       "description": "Cost of keeping unit online for one hour or the objective function coefficient on `units_on` variable. e.g., no_load cost or idling cost",
       "type": "DOUBLE",
       "unit_of_measure": "CUR/p.u./h"
-    },
-    "dr_max_shift_fraction": {
-      "constraints": {
-        "maximum": 1,
-        "minimum": 0
-      },
-      "default": 0,
-      "description": "Maximum instantaneous demand shift as a portion of baseline demand in each time block, for either shifting-with-recovery method.",
-      "type": "DOUBLE",
-      "unit_of_measure": "p.u."
-    },
-    "dr_transaction_cost": {
-      "constraints": {
-        "minimum": 0
-      },
-      "default": 1e-06,
-      "description": "Small default transaction-cost regularizer per unit of upward shifted demand energy. Set an asset-specific economic value when known; use 0 to disable the regularizer.",
-      "type": "DOUBLE",
-      "unit_of_measure": "CUR/MWh"
-    },
-    "dr_window_blocks": {
-      "constraints": {
-        "minimum": 1
-      },
-      "default": 1,
-      "description": "Length of each recovery window in DR time blocks for either shifting-with-recovery method. Each window must net to zero shifted volume.",
-      "type": "INTEGER",
-      "unit_of_measure": "number"
-    },
-    "dr_saturation_down_fraction": {
-      "constraints": {
-        "maximum": 1,
-        "minimum": 0
-      },
-      "default": null,
-      "description": "Maximum cumulative demand reduction as a fraction of baseline demand volume in each recovery window. Required when `demand_response_method = 'shifting_with_recovery_and_saturation'`.",
-      "type": "DOUBLE",
-      "unit_of_measure": "p.u."
-    },
-    "dr_saturation_up_fraction": {
-      "constraints": {
-        "maximum": 1,
-        "minimum": 0
-      },
-      "default": null,
-      "description": "Maximum cumulative demand increase as a fraction of baseline demand volume in each recovery window. Required when `demand_response_method = 'shifting_with_recovery_and_saturation'`.",
-      "type": "DOUBLE",
-      "unit_of_measure": "p.u."
     }
   },
   "assets_profiles": {

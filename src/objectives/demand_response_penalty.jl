@@ -3,7 +3,13 @@
 
 Adds the weighted transaction cost for upward demand shifts to the objective.
 """
-function _add_demand_response_transaction_cost!(connection, model, variables, objective_expr, lambda)
+function _add_demand_response_transaction_cost!(
+    connection,
+    model,
+    variables,
+    objective_expr,
+    lambda,
+)
     d_increase = variables[:dr_demand_increase].container
 
     transaction_cost = JuMP.AffExpr(0.0)
