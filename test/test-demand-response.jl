@@ -251,13 +251,15 @@ end
     connection = _dr_variable_resolution_fixture(; window_blocks = 1)
     TulipaEnergyModel.EnergyProblem(connection)
 
-    rows = collect(DuckDB.query(
-        connection,
-        "SELECT time_block_start, time_block_end,
-                time_block_end - time_block_start + 1 AS block_len
-         FROM var_dr_demand_increase
-         ORDER BY time_block_start",
-    ))
+    rows = collect(
+        DuckDB.query(
+            connection,
+            "SELECT time_block_start, time_block_end,
+                    time_block_end - time_block_start + 1 AS block_len
+             FROM var_dr_demand_increase
+             ORDER BY time_block_start",
+        ),
+    )
 
     @test length(rows) == 2
     @test rows[1].time_block_start == 1

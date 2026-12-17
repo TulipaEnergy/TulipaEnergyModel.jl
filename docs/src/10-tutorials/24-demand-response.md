@@ -9,12 +9,11 @@ The small Tiny test system is used here to keep the example reproducible. The mo
 ```@example demand-response
 import TulipaEnergyModel as TEM
 import TulipaIO as TIO
-using DBInterface
 using DuckDB
 using JuMP
 
 input_dir = normpath(joinpath(@__DIR__, "../../../test/inputs/Tiny"))
-connection = DBInterface.connect(DuckDB.DB)
+connection = DuckDB.DBInterface.connect(DuckDB.DB)
 TIO.read_csv_folder(connection, input_dir)
 TEM.populate_with_defaults!(connection)
 ```
