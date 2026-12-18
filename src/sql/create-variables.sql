@@ -651,3 +651,129 @@ where
 
 drop sequence id
 ;
+
+create sequence id start 1
+;
+
+drop table if exists var_dr_demand_increase
+;
+
+-- Upward demand deviation for demand response (shifting_with_recovery).
+-- Defined at the same resolution as the consumer balance (t_highest_all_flows)
+-- so that the deviation couples one-to-one with the balance rows.
+create table var_dr_demand_increase as
+with
+    filtered_assets as (
+        select
+            t_high.asset,
+            t_high.milestone_year,
+            t_high.rep_period,
+            t_high.time_block_start,
+            t_high.time_block_end,
+        from
+            t_highest_all_flows as t_high
+            left join asset on t_high.asset = asset.asset
+        where
+            asset.type = 'consumer'
+            and asset.demand_response_method in (
+                'shifting_with_recovery',
+                'shifting_with_recovery_and_saturation'
+            )
+        order by
+            t_high.asset,
+            t_high.milestone_year,
+            t_high.rep_period,
+            t_high.time_block_start
+    )
+select
+    nextval('id') as id,
+    filtered_assets.*,
+    cast(null as float8) as solution,
+from
+    filtered_assets
+;
+
+drop sequence id
+;
+
+create sequence id start 1
+;
+
+drop table if exists var_dr_demand_decrease
+;
+
+-- Downward demand deviation for demand response (shifting_with_recovery).
+-- Defined at the same resolution as the consumer balance (t_highest_all_flows)
+-- so that the deviation couples one-to-one with the balance rows.
+create table var_dr_demand_decrease as
+with
+    filtered_assets as (
+        select
+            t_high.asset,
+            t_high.milestone_year,
+            t_high.rep_period,
+            t_high.time_block_start,
+            t_high.time_block_end,
+        from
+            t_highest_all_flows as t_high
+            left join asset on t_high.asset = asset.asset
+        where
+            asset.type = 'consumer'
+            and asset.demand_response_method in (
+                'shifting_with_recovery',
+                'shifting_with_recovery_and_saturation'
+            )
+        order by
+            t_high.asset,
+            t_high.milestone_year,
+            t_high.rep_period,
+            t_high.time_block_start
+    )
+select
+    nextval('id') as id,
+    filtered_assets.*,
+    cast(null as float8) as solution,
+from
+    filtered_assets
+;
+
+drop sequence id
+;
+
+create sequence id start 1
+;
+
+drop table if exists var_dr_saturation
+;
+
+create table var_dr_saturation as
+with dr_blocks as (
+    select
+        dr.asset,
+        dr.milestone_year,
+        dr.rep_period,
+        dr.time_block_start,
+        dr.time_block_end,
+        (
+            row_number() over (
+                partition by dr.asset, dr.milestone_year, dr.rep_period
+                order by dr.time_block_start
+            ) - 1
+        ) // asset_milestone.dr_window_blocks as window_id,
+    from var_dr_demand_increase as dr
+    inner join asset
+        on dr.asset = asset.asset
+    inner join asset_milestone
+        on dr.asset = asset_milestone.asset
+        and dr.milestone_year = asset_milestone.milestone_year
+    where asset.demand_response_method = 'shifting_with_recovery_and_saturation'
+)
+select
+    nextval('id') as id,
+    dr_blocks.*,
+    cast(null as float8) as solution,
+from dr_blocks
+;
+
+drop sequence id
+;

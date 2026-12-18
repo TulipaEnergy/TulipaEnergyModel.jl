@@ -138,6 +138,28 @@ end
     @test occursin("battery (2030)", sprint(showerror, error))
 end
 
+@testitem "Rolling horizon rejects demand response" setup = [CommonSetup] tags =
+    [:rolling_horizon, :unit, :fast] begin
+    connection = DBInterface.connect(DuckDB.DB)
+    _read_csv_folder(connection, joinpath(INPUT_FOLDER, "Rolling Horizon"))
+    DuckDB.query(
+        connection,
+        "UPDATE asset
+         SET demand_response_method = 'shifting_with_recovery'
+         WHERE asset = 'demand'",
+    )
+
+    error = try
+        TEM.run_rolling_horizon(connection, 24, 48; show_log = :none)
+        nothing
+    catch exception
+        exception
+    end
+    @test error isa ArgumentError
+    @test occursin("does not currently support demand response", sprint(showerror, error))
+    @test occursin("demand", sprint(showerror, error))
+end
+
 @testitem "If the optimisation window is very large, the first rolling solution is the same as no-horizon" setup =
     [CommonSetup] tags = [:rolling_horizon, :unit] begin
     connection = DBInterface.connect(DuckDB.DB)

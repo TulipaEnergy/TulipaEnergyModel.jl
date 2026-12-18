@@ -446,6 +446,8 @@ This definition of the discount factor at year $y$ includes the discounts for th
 
 ### Objective Function Definition
 
+The demand-response transaction-cost term is aggregated using expected representative-period frequencies and is added separately from the scenario-indexed operating costs. It is therefore not included in the CVaR term in the current formulation.
+
 The objective function is formulated as a two-stage stochastic optimization problem, where the investment decisions are the first-stage variables and the expected value of the operation variables is in the second stage. When the risk aversion weight $p^{\lambda} > 0$ and there are multiple stochastic scenarios ($|\mathcal{S}| > 1$), the model uses a mean-CVaR (Conditional Value at Risk) formulation to incorporate risk into the objective to the operation costs (i.e., the risk measure only applies to uncertain quantities).
 
 ```math
@@ -453,6 +455,7 @@ The objective function is formulated as a two-stage stochastic optimization prob
 \text{{minimize}} & \quad assets\_investment\_cost +assets\_fixed\_cost \\
                   & + flows\_investment\_cost + flows\_fixed\_cost \\
                   & + (1 - p^{\lambda}) \cdot \bigg[\sum_{s \in \mathcal{S}} p^{\text{probability}}_{s} \cdot (flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s}) \bigg] \\
+                                    & + (1 - p^{\lambda}) \cdot demand\_response\_transaction\_cost \\
                         & + p^{\lambda} \cdot \text{CVaR}_{p^{\alpha}}
 \end{aligned}
 ```
@@ -841,6 +844,55 @@ The balance constraint sense depends on the method selected in the asset file's 
 \sum_{f \in \mathcal{F}^{\text{in}}_{a,y}} v^{\text{flow}}_{f,k_y,b_{k_y}} - \sum_{f \in \mathcal{F}^{\text{out}}_{a,y}} v^{\text{flow}}_{f,k_y,b_{k_y}} \left\{\begin{array}{l} = \\ \geq \end{array}\right\} p^{\text{demand profile}}_{a,k_y,b_{k_y}} \cdot p^{\text{peak demand}}_{a,y} \quad \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{c}}, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B_{k_y}}
 \end{aligned}
 ```
+
+#### [Demand Response (Shifting with Recovery)](@id demand-response-formulation)
+
+Consumer assets can optionally participate in demand response by setting the asset parameter [`demand_response_method`](@ref table-schemas) to `shifting_with_recovery` (the default is `none`). This lets the consumer shift its demand across time while recovering the shifted energy within fixed recovery windows, so that total energy consumption over each window is preserved.
+
+Let $\mathcal{A}^{\text{dr}} \subseteq \mathcal{A}^{\text{c}}$ be the set of demand-response-enabled consumer assets. For each such asset we introduce two non-negative deviation variables per time block: the upward deviation $v^{\text{dr+}}_{a,k_y,b_{k_y}} \geq 0$ (extra demand) and the downward deviation $v^{\text{dr-}}_{a,k_y,b_{k_y}} \geq 0$ (reduced demand). The baseline demand is $p^{\text{demand}}_{a,k_y,b_{k_y}} = p^{\text{demand profile}}_{a,k_y,b_{k_y}} \cdot p^{\text{peak demand}}_{a,y}$.
+
+The consumer balance is modified to include the net deviation:
+
+```math
+\begin{aligned}
+\sum_{f \in \mathcal{F}^{\text{in}}_{a,y}} v^{\text{flow}}_{f,k_y,b_{k_y}} - \sum_{f \in \mathcal{F}^{\text{out}}_{a,y}} v^{\text{flow}}_{f,k_y,b_{k_y}} \left\{\begin{array}{l} = \\ \geq \end{array}\right\} p^{\text{demand}}_{a,k_y,b_{k_y}} + v^{\text{dr+}}_{a,k_y,b_{k_y}} - v^{\text{dr-}}_{a,k_y,b_{k_y}} \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{dr}}, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B_{k_y}}
+\end{aligned}
+```
+
+Each instantaneous deviation is capped to a fraction $p^{\text{dr max shift}}_{a,y} \in [0,1]$ (parameter [`dr_max_shift_fraction`](@ref table-schemas)) of the baseline demand:
+
+```math
+\begin{aligned}
+v^{\text{dr+}}_{a,k_y,b_{k_y}} \leq p^{\text{dr max shift}}_{a,y} \cdot p^{\text{demand}}_{a,k_y,b_{k_y}}, \qquad
+v^{\text{dr-}}_{a,k_y,b_{k_y}} \leq p^{\text{dr max shift}}_{a,y} \cdot p^{\text{demand}}_{a,k_y,b_{k_y}} \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{dr}}, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B_{k_y}}
+\end{aligned}
+```
+
+The recovery windows partition the ordered time blocks of each representative period into consecutive, non-overlapping groups of $p^{\text{dr window blocks}}_{a,y}$ blocks (parameter [`dr_window_blocks`](@ref table-schemas)); when the number of blocks is not an exact multiple, the final window contains only the remaining blocks. It is not merged into the preceding window, because that would allow a window longer than the user-specified block count. Recovery is enforced separately within each representative period, with no carry-over between representative periods. Let $\mathcal{W}_{a,y,k_y}$ denote the set of windows and $w$ a window (a set of time blocks). Within each window, the net shifted energy must be zero:
+
+```math
+\begin{aligned}
+\sum_{b_{k_y} \in w} \left( v^{\text{dr+}}_{a,k_y,b_{k_y}} - v^{\text{dr-}}_{a,k_y,b_{k_y}} \right) \cdot p^{\text{duration}}_{b_{k_y}} = 0 \quad \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{dr}}, \forall k_y \in \mathcal{K}_y, \forall w \in \mathcal{W}_{a,y,k_y}
+\end{aligned}
+```
+
+An optional transaction cost $p^{\text{dr transaction cost}}_{a,y}$ (parameter [`dr_transaction_cost`](@ref table-schemas)) is charged per unit of upward shifted demand in the [objective function](@ref math-objective-function). Since the recovery equality balances the total upward and downward shifted volumes, this cost represents the economics of providing the shift-and-recovery service, even though its mathematical term is applied to upward deviations.
+
+For `demand_response_method = 'shifting_with_recovery_and_saturation'`, a normalized state tracks cumulative net shifting inside each recovery window. Let $V^0_{a,k_y,w}$ be the baseline demand volume in window $w$:
+
+```math
+V^0_{a,k_y,w} = \sum_{b_{k_y} \in w} p^{\text{demand}}_{a,k_y,b_{k_y}} \, p^{\text{duration}}_{b_{k_y}}
+```
+
+The state starts at zero at the beginning of each window and evolves as follows, where $b^{-}$ is the preceding block in the same window:
+
+```math
+s^{\text{dr}}_{a,k_y,b_{k_y}} = s^{\text{dr}}_{a,k_y,b^{-}} + \frac{\left(v^{\text{dr+}}_{a,k_y,b_{k_y}} - v^{\text{dr-}}_{a,k_y,b_{k_y}}\right) p^{\text{duration}}_{b_{k_y}}}{V^0_{a,k_y,w}},
+\qquad
+-p^{\text{dr saturation down}}_{a,y} \leq s^{\text{dr}}_{a,k_y,b_{k_y}} \leq p^{\text{dr saturation up}}_{a,y}
+```
+
+The parameters [`dr_saturation_up_fraction`](@ref table-schemas) and [`dr_saturation_down_fraction`](@ref table-schemas) independently bound cumulative upward and downward shifting as fractions of baseline window volume. Both are required in saturation mode and must lie in $[0,p^{\text{dr max shift}}_{a,y}]$. For any prefix of a recovery window, the total possible shifted volume is at most $p^{\text{dr max shift}}_{a,y}$ times that prefix's baseline volume, which cannot exceed the full-window baseline volume. Therefore a saturation cap above the per-block maximum shift fraction can never bind. A cap of zero is the strictest limit: it forces the cumulative net shift to zero after every block; it does not disable saturation. The existing window recovery equality returns the state to zero at the window end; no saturation state carries across windows or representative-period boundaries. If $V^0_{a,k_y,w}=0$, the per-block deviation bounds already force both DR deviations to zero, and the saturation state is fixed at zero.
 
 ### Constraints for Energy Storage Assets
 

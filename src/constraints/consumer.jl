@@ -26,8 +26,8 @@ function add_consumer_constraints!(connection, model, variables, constraints, pr
                     var = variables[:flow].container[row.loop_var_id]
                     @constraint(
                         model,
-                        incoming_flow - outgoing_flow - var * row.peak_demand in
-                        consumer_balance_sense,
+                        incoming_flow - outgoing_flow - var * row.peak_demand -
+                        demand_response_term in consumer_balance_sense,
                         base_name = "consumer_balance[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 else
@@ -41,13 +41,17 @@ function add_consumer_constraints!(connection, model, variables, constraints, pr
                     )
                     @constraint(
                         model,
-                        incoming_flow - outgoing_flow - demand_agg * row.peak_demand in
-                        consumer_balance_sense,
+                        incoming_flow - outgoing_flow - demand_agg * row.peak_demand -
+                        demand_response_term in consumer_balance_sense,
                         base_name = "consumer_balance[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 end
-            end for (row, incoming_flow, outgoing_flow) in
-            zip(table, cons.expressions[:incoming], cons.expressions[:outgoing])
+            end for (row, incoming_flow, outgoing_flow, demand_response_term) in zip(
+                table,
+                cons.expressions[:incoming],
+                cons.expressions[:outgoing],
+                cons.expressions[:demand_response],
+            )
         ],
     )
 
@@ -86,9 +90,12 @@ function _create_consumer_table(connection)
             cons.*,
             asset.type,
             asset.consumer_balance_sense,
+            asset.demand_response_method,
             asset_milestone.peak_demand,
             assets_profiles.profile_name,
             cte_loop.var_id AS loop_var_id,
+            dr_inc.id AS dr_increase_var_id,
+            dr_dec.id AS dr_decrease_var_id,
         FROM cons_balance_consumer AS cons
         LEFT JOIN asset
             ON cons.asset = asset.asset
@@ -97,6 +104,18 @@ function _create_consumer_table(connection)
             AND cons.milestone_year = asset_milestone.milestone_year
         LEFT JOIN cte_loop
             ON cons.id = cte_loop.cons_id
+        LEFT JOIN var_dr_demand_increase AS dr_inc
+            ON cons.asset = dr_inc.asset
+            AND cons.milestone_year = dr_inc.milestone_year
+            AND cons.rep_period = dr_inc.rep_period
+            AND cons.time_block_start = dr_inc.time_block_start
+            AND cons.time_block_end = dr_inc.time_block_end
+        LEFT JOIN var_dr_demand_decrease AS dr_dec
+            ON cons.asset = dr_dec.asset
+            AND cons.milestone_year = dr_dec.milestone_year
+            AND cons.rep_period = dr_dec.rep_period
+            AND cons.time_block_start = dr_dec.time_block_start
+            AND cons.time_block_end = dr_dec.time_block_end
         LEFT OUTER JOIN assets_profiles
             ON cons.asset = assets_profiles.asset
             AND cons.milestone_year = assets_profiles.commission_year

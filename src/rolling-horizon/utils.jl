@@ -16,6 +16,24 @@ Validation of the rolling horizon input:
 function validate_rolling_horizon_input(connection, move_forward, opt_window_length)
     @assert opt_window_length >= move_forward
 
+    demand_response_assets = [
+        row.asset::String for row in DuckDB.query(
+            connection,
+            "SELECT asset
+            FROM asset
+            WHERE demand_response_method != 'none'
+            ORDER BY asset",
+        )
+    ]
+    if !isempty(demand_response_assets)
+        throw(
+            ArgumentError(
+                "Rolling horizon does not currently support demand response assets: " *
+                join(demand_response_assets, ", "),
+            ),
+        )
+    end
+
     missing_initial_storage_levels = [
         "$(row.asset) ($(row.milestone_year))" for row in DuckDB.query(
             connection,

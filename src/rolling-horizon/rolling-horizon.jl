@@ -42,6 +42,8 @@ The parameters associated with the profiles are stored in
 The other rolling parameters are stored in tables `param_%` and
 `rolling_horizon_energy_problem.variables` under the same name.
 
+Demand response is not currently supported in rolling-horizon runs. Input data with any enabled demand-response method are rejected during rolling-horizon validation.
+
 This function also accepts other keyword arguments also accepted by [`run_scenario`](@ref).
 """
 function run_rolling_horizon(
