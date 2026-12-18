@@ -200,7 +200,7 @@ function _add_demand_response_saturation_constraints!(
                         Int(row.window_id),
                     )
                     baseline_volume = baseline_volume_by_window[window_key]
-                    denominator = max(baseline_volume, eps(Float64))
+                    denominator = iszero(baseline_volume) ? 1.0 : baseline_volume
                     saturation = saturation_variables[row.saturation_id]
                     JuMP.set_lower_bound(saturation, -row.dr_saturation_down_fraction)
                     JuMP.set_upper_bound(saturation, row.dr_saturation_up_fraction)

@@ -169,17 +169,26 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset_milestone
-         SET dr_saturation_up_fraction = 0.1, dr_saturation_down_fraction = 0.05
+         SET dr_max_shift_fraction = 0.2,
+             dr_saturation_up_fraction = 0.1,
+             dr_saturation_down_fraction = 0.05
          WHERE asset = 'demand'",
     )
     @test isempty(TEM._validate_demand_response!(String[], connection))
 
     DuckDB.query(
         connection,
+        "UPDATE asset_milestone SET dr_saturation_up_fraction = 0.3 WHERE asset = 'demand'",
+    )
+    error_messages = TEM._validate_demand_response!(String[], connection)
+    @test any(occursin("cannot bind", message) for message in error_messages)
+
+    DuckDB.query(
+        connection,
         "UPDATE asset_milestone SET dr_saturation_up_fraction = 1.1 WHERE asset = 'demand'",
     )
     error_messages = TEM._validate_demand_response!(String[], connection)
-    @test any(occursin("dr_saturation_up_fraction", message) for message in error_messages)
+    @test any(occursin("should be between 0 and 1", message) for message in error_messages)
 end
 
 @testitem "Demand response transaction cost has a small default" setup = [CommonSetup] tags =
@@ -237,11 +246,102 @@ end
         @test JuMP.upper_bound(saturation_variable) ≈ 0.1
     end
 
+    increase_variables = energy_problem.variables[:dr_demand_increase].container
+    decrease_variables = energy_problem.variables[:dr_demand_decrease].container
+    saturation_constraints = energy_problem.model[:dr_saturation]
+    transitions = collect(
+        DuckDB.query(
+            connection,
+            "SELECT saturation_id, increase_id, decrease_id,
+                    previous_saturation_id, block_duration, window_id
+             FROM cons_dr_saturation
+             ORDER BY id",
+        ),
+    )
+    @test length(saturation_constraints) == length(transitions)
+
+    window_scales = Dict{Int,Float64}()
+    for (constraint, row) in zip(saturation_constraints, transitions)
+        constraint_function = JuMP.constraint_object(constraint).func
+        @test JuMP.coefficient(constraint_function, saturation_variables[row.saturation_id]) ≈ 1.0
+        if !ismissing(row.previous_saturation_id)
+            @test JuMP.coefficient(
+                constraint_function,
+                saturation_variables[row.previous_saturation_id],
+            ) ≈ -1.0
+        end
+
+        increase_coefficient =
+            JuMP.coefficient(constraint_function, increase_variables[row.increase_id])
+        decrease_coefficient =
+            JuMP.coefficient(constraint_function, decrease_variables[row.decrease_id])
+        @test increase_coefficient < 0.0
+        @test decrease_coefficient ≈ -increase_coefficient
+
+        window_scale = -increase_coefficient / row.block_duration
+        if haskey(window_scales, row.window_id)
+            @test window_scale ≈ window_scales[row.window_id]
+        else
+            window_scales[row.window_id] = window_scale
+        end
+    end
+
     TulipaEnergyModel.solve_model!(energy_problem)
     @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
     TulipaEnergyModel.save_solution!(energy_problem)
     @test all(
         -0.05 - 1e-6 <= row.solution <= 0.1 + 1e-6 for
+        row in DuckDB.query(connection, "SELECT solution FROM var_dr_saturation")
+    )
+end
+
+@testitem "Saturation zero baseline keeps the normalized state at zero" setup =
+    [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
+    connection = _dr_tiny_fixture(; max_shift_fraction = 0.3, window_blocks = 2)
+    DuckDB.query(
+        connection,
+        "UPDATE asset
+         SET demand_response_method = 'shifting_with_recovery_and_saturation'
+         WHERE asset = 'demand'",
+    )
+    DuckDB.query(
+        connection,
+        "UPDATE asset_milestone
+         SET peak_demand = 0.0,
+             dr_saturation_up_fraction = 0.1,
+             dr_saturation_down_fraction = 0.05
+         WHERE asset = 'demand'",
+    )
+
+    energy_problem = TulipaEnergyModel.EnergyProblem(connection)
+    TulipaEnergyModel.create_model!(energy_problem)
+    saturation_variables = energy_problem.variables[:dr_saturation].container
+    increase_variables = energy_problem.variables[:dr_demand_increase].container
+    decrease_variables = energy_problem.variables[:dr_demand_decrease].container
+    transitions = collect(
+        DuckDB.query(
+            connection,
+            "SELECT saturation_id, increase_id, decrease_id, block_duration
+             FROM cons_dr_saturation
+             ORDER BY id",
+        ),
+    )
+    saturation_constraints = energy_problem.model[:dr_saturation]
+
+    @test length(saturation_constraints) == length(transitions)
+    for (constraint, row) in zip(saturation_constraints, transitions)
+        constraint_function = JuMP.constraint_object(constraint).func
+        @test JuMP.coefficient(constraint_function, increase_variables[row.increase_id]) ≈
+              -row.block_duration
+        @test JuMP.coefficient(constraint_function, decrease_variables[row.decrease_id]) ≈
+              row.block_duration
+    end
+
+    TulipaEnergyModel.solve_model!(energy_problem)
+    @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
+    TulipaEnergyModel.save_solution!(energy_problem)
+    @test all(
+        iszero(row.solution) for
         row in DuckDB.query(connection, "SELECT solution FROM var_dr_saturation")
     )
 end
@@ -450,11 +550,49 @@ end
 @testitem "DR variable resolution: window balance uses block duration as weight" setup =
     [CommonSetup, DemandResponseSetup] tags = [:integration, :fast] begin
     connection = _dr_variable_resolution_fixture(; max_shift_fraction = 0.3, window_blocks = 2)
+    DuckDB.query(
+        connection,
+        "UPDATE flows_rep_periods_partitions
+         SET specification = 'math', partition = '1x2+1x4'
+         WHERE from_asset = 'balance' AND to_asset = 'demand'
+             AND milestone_year = 2030 AND rep_period = 1",
+    )
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
     TulipaEnergyModel.create_model!(energy_problem)
     TulipaEnergyModel.solve_model!(energy_problem)
 
     @test JuMP.termination_status(energy_problem.model) == JuMP.MOI.OPTIMAL
+
+    blocks = collect(
+        DuckDB.query(
+            connection,
+            "SELECT increase.id AS increase_id, decrease.id AS decrease_id,
+                    increase.time_block_start, increase.time_block_end,
+                    increase.time_block_end - increase.time_block_start + 1 AS duration
+             FROM var_dr_demand_increase AS increase
+             JOIN var_dr_demand_decrease AS decrease
+               ON increase.asset = decrease.asset
+              AND increase.milestone_year = decrease.milestone_year
+              AND increase.rep_period = decrease.rep_period
+              AND increase.time_block_start = decrease.time_block_start
+              AND increase.time_block_end = decrease.time_block_end
+             WHERE increase.asset = 'demand'
+             ORDER BY increase.time_block_start",
+        ),
+    )
+    @test [row.duration for row in blocks] == [2, 4]
+    recovery_constraint = only(energy_problem.model[:dr_window_balance])
+    recovery_function = JuMP.constraint_object(recovery_constraint).func
+    for row in blocks
+        @test JuMP.coefficient(
+            recovery_function,
+            energy_problem.variables[:dr_demand_increase].container[row.increase_id],
+        ) ≈ row.duration
+        @test JuMP.coefficient(
+            recovery_function,
+            energy_problem.variables[:dr_demand_decrease].container[row.decrease_id],
+        ) ≈ -row.duration
+    end
 
     for cons in energy_problem.model[:dr_window_balance]
         @test JuMP.normalized_rhs(cons) == 0.0

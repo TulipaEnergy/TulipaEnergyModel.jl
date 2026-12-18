@@ -900,6 +900,11 @@ function _validate_demand_response!(error_messages, connection)
                         error_messages,
                         "Incorrect $parameter = $value for demand response asset '$(row.asset)' for milestone_year $(row.milestone_year). It should be between 0 and 1.",
                     )
+                elseif value > row.dr_max_shift_fraction
+                    push!(
+                        error_messages,
+                        "Incorrect $parameter = $value for demand response asset '$(row.asset)' for milestone_year $(row.milestone_year). It cannot exceed dr_max_shift_fraction = $(row.dr_max_shift_fraction), because that saturation cap cannot bind.",
+                    )
                 end
             end
         end

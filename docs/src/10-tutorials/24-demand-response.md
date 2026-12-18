@@ -1,6 +1,6 @@
 # [Demand Response: Shifting with Recovery](@id demand-response-tutorial)
 
-This tutorial enables the initial demand-response (DR) method on a consumer. It allows demand to increase or decrease within each modeled time block, subject to a per-block limit, and requires shifted energy to net to zero within each recovery window. For the mathematical formulation, see [Demand Response (Shifting with Recovery)](@ref demand-response-formulation); for the input parameters, see [Demand Response](@ref demand-response-how-to).
+This tutorial shows both demand-response (DR) methods on a consumer. Use simple shifting when per-block limits and recovery within each window are sufficient. Use saturation when cumulative net shifting must also be bounded at each block boundary. Both methods preserve total consumption within every recovery window. For the mathematical formulation, see [Demand Response (Shifting with Recovery)](@ref demand-response-formulation); for input parameters, see [Demand Response](@ref demand-response-how-to).
 
 ## Load an example system
 
@@ -38,16 +38,22 @@ DuckDB.query(connection, """
 """)
 ```
 
-## Build, solve, and inspect
+## Build and solve
 
-Create and solve the model as usual. The solution tables report the upward and downward deviations for each DR block.
+Create and solve the model as usual.
 
 ```@example demand-response
 energy_problem = TEM.EnergyProblem(connection)
 TEM.create_model!(energy_problem)
 TEM.solve_model!(energy_problem)
 TEM.save_solution!(energy_problem)
+```
 
+## Inspect the shifted demand
+
+The solution tables report the upward and downward deviations for each DR block. Each displayed deviation is a block-level power change; multiply it by the block duration to obtain shifted energy.
+
+```@example demand-response
 dr_solution = collect(DuckDB.query(connection, """
     SELECT
         increase.time_block_start,
@@ -68,11 +74,11 @@ dr_solution = collect(DuckDB.query(connection, """
 dr_solution
 ```
 
-Each displayed deviation is a block-level power change. The recovery equality weights it by block duration, so energy increases and decreases balance within each window. Windows end at representative-period boundaries; any final remainder is its own shorter, fully balanced window rather than being added to the preceding window.
+The recovery equality weights each deviation by block duration, so energy increases and decreases balance within each window. Windows end at representative-period boundaries; any final remainder is its own shorter, fully balanced window rather than being added to the preceding window.
 
 ## Add saturation limits
 
-Level 2 keeps the same shifts and recovery windows, while limiting cumulative net shifting within each window. The two fractions are independent and are measured against that window's baseline demand volume.
+Level 2 keeps the same shifts and recovery windows, while limiting cumulative net shifting within each window. The two fractions are independent and are measured against that window's total baseline demand volume. A fraction of `0` is the strictest limit, not a way to turn that direction off. Each cap must be no greater than `dr_max_shift_fraction`, or it could never bind.
 
 ```@example demand-response
 saturation_connection = DuckDB.DBInterface.connect(DuckDB.DB)
@@ -99,7 +105,13 @@ saturation_problem = TEM.EnergyProblem(saturation_connection)
 TEM.create_model!(saturation_problem)
 TEM.solve_model!(saturation_problem)
 TEM.save_solution!(saturation_problem)
+```
 
+## Inspect the saturation state
+
+The state is dimensionless: each block adds its net shifted volume divided by the total baseline volume of its recovery window. Its positive and negative bounds can differ.
+
+```@example demand-response
 collect(DuckDB.query(saturation_connection, """
     SELECT asset, rep_period, window_id, time_block_start, time_block_end, solution
     FROM var_dr_saturation
@@ -108,4 +120,4 @@ collect(DuckDB.query(saturation_connection, """
 """))
 ```
 
-The saturation state is dimensionless: it accumulates each block's net shifted volume divided by the baseline volume of its recovery window. Positive and negative state limits can differ. The existing recovery equality still requires each window to finish at zero.
+The existing recovery equality still requires each window to finish at zero. Demand response is not currently supported with rolling-horizon runs.
