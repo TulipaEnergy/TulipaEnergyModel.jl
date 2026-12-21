@@ -25,7 +25,7 @@ Set the method on a consumer asset, then configure its flexibility fraction, rec
 ```@example demand-response
 DuckDB.query(connection, """
     UPDATE asset
-    SET demand_response_method = 'shifting_with_recovery'
+    SET demand_response_method = 'simple'
     WHERE asset = 'demand'
 """)
 
@@ -33,7 +33,7 @@ DuckDB.query(connection, """
     UPDATE asset_milestone
     SET dr_max_shift_fraction = 0.2,
         dr_window_blocks = 2,
-        dr_transaction_cost = 0.0
+        dr_shifting_cost = 0.0
     WHERE asset = 'demand' AND milestone_year = 2030
 """)
 ```
@@ -78,7 +78,7 @@ The recovery equality weights each deviation by block duration, so energy increa
 
 ## Add saturation limits
 
-Level 2 keeps the same shifts and recovery windows, while limiting cumulative net shifting within each window. The two fractions are independent and are measured against that window's total baseline demand volume. A fraction of `0` is the strictest limit, not a way to turn that direction off. Each cap must be no greater than `dr_max_shift_fraction`, or it could never bind.
+Saturation mode keeps the same shifts and recovery windows, while limiting cumulative net shifting within each window. The up and down fractions independently bound the positive and negative normalized state. Each must be no greater than half of `dr_max_shift_fraction`: recovery requires the remaining blocks to undo any shift already made. This bound uses baseline energy, so it also applies when blocks have unequal durations; the exact reachable state can be lower. A zero up cap forbids positive state, a zero down cap forbids negative state, and setting both to zero pins the state at zero.
 
 ```@example demand-response
 saturation_connection = DuckDB.DBInterface.connect(DuckDB.DB)
@@ -87,7 +87,7 @@ TEM.populate_with_defaults!(saturation_connection)
 
 DuckDB.query(saturation_connection, """
     UPDATE asset
-    SET demand_response_method = 'shifting_with_recovery_and_saturation'
+    SET demand_response_method = 'saturation'
     WHERE asset = 'demand'
 """)
 
@@ -95,7 +95,7 @@ DuckDB.query(saturation_connection, """
     UPDATE asset_milestone
     SET dr_max_shift_fraction = 0.2,
         dr_window_blocks = 2,
-        dr_transaction_cost = 0.0,
+        dr_shifting_cost = 0.0,
         dr_saturation_up_fraction = 0.1,
         dr_saturation_down_fraction = 0.05
     WHERE asset = 'demand' AND milestone_year = 2030

@@ -1,9 +1,9 @@
 """
-    _add_demand_response_transaction_cost!(connection, model, variables, objective_expr, lambda)
+    _add_demand_response_shifting_cost!(connection, model, variables, objective_expr, lambda)
 
-Adds the weighted transaction cost for upward demand shifts to the objective.
+Adds the weighted shifting cost for upward demand shifts to the objective.
 """
-function _add_demand_response_transaction_cost!(
+function _add_demand_response_shifting_cost!(
     connection,
     model,
     variables,
@@ -12,7 +12,7 @@ function _add_demand_response_transaction_cost!(
 )
     d_increase = variables[:dr_demand_increase].container
 
-    transaction_cost = JuMP.AffExpr(0.0)
+    shifting_cost = JuMP.AffExpr(0.0)
     for row in DuckDB.query(
         connection,
         "WITH rp_weight AS (
@@ -38,7 +38,7 @@ function _add_demand_response_transaction_cost!(
             obj.weight_for_operation_discounts
                 * rp_weight.eff_weight
                 * rp_res.resolution
-                * asset_milestone.dr_transaction_cost
+                * asset_milestone.dr_shifting_cost
                 * (dr.time_block_end - dr.time_block_start + 1)
                 AS coefficient,
         FROM var_dr_demand_increase AS dr
@@ -58,18 +58,18 @@ function _add_demand_response_transaction_cost!(
         ",
     )
         JuMP.add_to_expression!(
-            transaction_cost,
+            shifting_cost,
             row.coefficient::Float64,
             d_increase[row.id::Int64],
         )
     end
 
-    @expression(model, demand_response_transaction_cost, (1 - lambda) * transaction_cost)
+    @expression(model, demand_response_shifting_cost, (1 - lambda) * shifting_cost)
     _add_to_objective!(
         connection,
         objective_expr,
-        "demand_response_transaction_cost",
-        demand_response_transaction_cost,
+        "demand_response_shifting_cost",
+        demand_response_shifting_cost,
     )
 
     return nothing

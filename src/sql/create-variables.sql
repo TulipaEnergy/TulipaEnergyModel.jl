@@ -658,7 +658,7 @@ create sequence id start 1
 drop table if exists var_dr_demand_increase
 ;
 
--- Upward demand deviation for demand response (shifting_with_recovery).
+-- Upward demand deviation for simple and saturation demand response.
 -- Defined at the same resolution as the consumer balance (t_highest_all_flows)
 -- so that the deviation couples one-to-one with the balance rows.
 create table var_dr_demand_increase as
@@ -676,8 +676,8 @@ with
         where
             asset.type = 'consumer'
             and asset.demand_response_method in (
-                'shifting_with_recovery',
-                'shifting_with_recovery_and_saturation'
+                'simple',
+                'saturation'
             )
         order by
             t_high.asset,
@@ -702,7 +702,7 @@ create sequence id start 1
 drop table if exists var_dr_demand_decrease
 ;
 
--- Downward demand deviation for demand response (shifting_with_recovery).
+-- Downward demand deviation for simple and saturation demand response.
 -- Defined at the same resolution as the consumer balance (t_highest_all_flows)
 -- so that the deviation couples one-to-one with the balance rows.
 create table var_dr_demand_decrease as
@@ -720,8 +720,8 @@ with
         where
             asset.type = 'consumer'
             and asset.demand_response_method in (
-                'shifting_with_recovery',
-                'shifting_with_recovery_and_saturation'
+                'simple',
+                'saturation'
             )
         order by
             t_high.asset,
@@ -766,7 +766,7 @@ with dr_blocks as (
     inner join asset_milestone
         on dr.asset = asset_milestone.asset
         and dr.milestone_year = asset_milestone.milestone_year
-    where asset.demand_response_method = 'shifting_with_recovery_and_saturation'
+    where asset.demand_response_method = 'saturation'
 )
 select
     nextval('id') as id,

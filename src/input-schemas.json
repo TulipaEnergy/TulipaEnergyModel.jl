@@ -38,12 +38,12 @@
       "constraints": {
         "oneOf": [
           "none",
-          "shifting_with_recovery",
-          "shifting_with_recovery_and_saturation"
+          "simple",
+          "saturation"
         ]
       },
       "default": "none",
-      "description": "Demand response method for consumer assets. 'none' disables demand response, 'shifting_with_recovery' enables simple shifting, and 'shifting_with_recovery_and_saturation' also limits cumulative shifting within each recovery window.",
+      "description": "Demand response method for consumer assets. 'none' disables demand response, 'simple' enables shifting with recovery, and 'saturation' also limits cumulative shifting within each recovery window.",
       "type": "VARCHAR"
     },
     "discount_rate": {
@@ -390,7 +390,7 @@
         "minimum": 0
       },
       "default": null,
-      "description": "Maximum cumulative demand reduction as a fraction of baseline demand volume in each recovery window. Required when `demand_response_method = 'shifting_with_recovery_and_saturation'`.",
+      "description": "Maximum negative normalized cumulative net shift at a recovery-window block boundary. Required when `demand_response_method = 'saturation'`; must not exceed half of `dr_max_shift_fraction`.",
       "type": "DOUBLE",
       "unit_of_measure": "p.u."
     },
@@ -400,16 +400,16 @@
         "minimum": 0
       },
       "default": null,
-      "description": "Maximum cumulative demand increase as a fraction of baseline demand volume in each recovery window. Required when `demand_response_method = 'shifting_with_recovery_and_saturation'`.",
+      "description": "Maximum positive normalized cumulative net shift at a recovery-window block boundary. Required when `demand_response_method = 'saturation'`; must not exceed half of `dr_max_shift_fraction`.",
       "type": "DOUBLE",
       "unit_of_measure": "p.u."
     },
-    "dr_transaction_cost": {
+    "dr_shifting_cost": {
       "constraints": {
         "minimum": 0
       },
       "default": 1e-06,
-      "description": "Small default transaction-cost regularizer per unit of upward shifted demand energy. Set an asset-specific economic value when known; use 0 to disable the regularizer.",
+      "description": "Small default shifting-cost regularizer per unit of upward shifted demand energy. Set an asset-specific economic value when known; use 0 to disable the regularizer.",
       "type": "DOUBLE",
       "unit_of_measure": "CUR/MWh"
     },

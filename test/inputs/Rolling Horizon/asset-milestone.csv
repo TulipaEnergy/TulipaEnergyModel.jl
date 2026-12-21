@@ -1,4 +1,4 @@
-asset,initial_storage_level,milestone_year,peak_demand,investable,max_energy_timeframe_partition,min_energy_timeframe_partition,storage_inflows,units_on_cost,min_available_units,max_available_units,shut_down_cost,start_up_cost,initial_output_flow,initial_units_off_duration,initial_units_on,initial_units_on_duration,dr_max_shift_fraction,dr_transaction_cost,dr_window_blocks,dr_saturation_up_fraction,dr_saturation_down_fraction
+asset,initial_storage_level,milestone_year,peak_demand,investable,max_energy_timeframe_partition,min_energy_timeframe_partition,storage_inflows,units_on_cost,min_available_units,max_available_units,shut_down_cost,start_up_cost,initial_output_flow,initial_units_off_duration,initial_units_on,initial_units_on_duration,dr_max_shift_fraction,dr_shifting_cost,dr_window_blocks,dr_saturation_up_fraction,dr_saturation_down_fraction
 solar,,2030,0.0,false,,,0.0,,,,,,,,,,0,0,1,,
 thermal,,2030,0.0,false,,,0.0,,,,,,,,,,0,0,1,,
 battery,0.0,2030,0.0,false,,,0.0,,,,,,,,,,0,0,1,,

@@ -2,7 +2,7 @@
     add_demand_response_constraints!(connection, model, variables, constraints, profiles)
 
 Adds the demand response constraints for consumer assets using the
-`shifting_with_recovery` method, including deviation bounds and duration-weighted
+`simple` method, including deviation bounds and duration-weighted
 recovery constraints.
 """
 function add_demand_response_constraints!(connection, model, variables, constraints, profiles)

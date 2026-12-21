@@ -145,7 +145,7 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset
-         SET demand_response_method = 'shifting_with_recovery'
+         SET demand_response_method = 'simple'
          WHERE asset = 'demand'",
     )
 

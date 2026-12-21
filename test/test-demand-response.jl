@@ -1,19 +1,19 @@
 @testsnippet DemandResponseSetup begin
-    function _dr_tiny_fixture(; max_shift_fraction = 0.2, transaction_cost = 0.0, window_blocks = 2)
+    function _dr_tiny_fixture(; max_shift_fraction = 0.2, shifting_cost = 0.0, window_blocks = 2)
         dir = joinpath(INPUT_FOLDER, "Tiny")
         connection = DBInterface.connect(DuckDB.DB)
         _read_csv_folder(connection, dir)
         DuckDB.query(
             connection,
             "UPDATE asset
-             SET demand_response_method = 'shifting_with_recovery'
+             SET demand_response_method = 'simple'
              WHERE asset = 'demand'",
         )
         DuckDB.query(
             connection,
             "UPDATE asset_milestone
              SET dr_max_shift_fraction = $max_shift_fraction,
-                 dr_transaction_cost = $transaction_cost,
+                 dr_shifting_cost = $shifting_cost,
                  dr_window_blocks = $window_blocks
              WHERE asset = 'demand'",
         )
@@ -23,7 +23,7 @@
     # Its three-timestep flow partition exercises block-based DR indexing.
     function _dr_variable_resolution_fixture(;
         max_shift_fraction = 0.3,
-        transaction_cost = 0.0,
+        shifting_cost = 0.0,
         window_blocks = 2,
     )
         dir = joinpath(INPUT_FOLDER, "Variable Resolution")
@@ -32,14 +32,14 @@
         DuckDB.query(
             connection,
             "UPDATE asset
-             SET demand_response_method = 'shifting_with_recovery'
+             SET demand_response_method = 'simple'
              WHERE asset = 'demand'",
         )
         DuckDB.query(
             connection,
             "UPDATE asset_milestone
              SET dr_max_shift_fraction = $max_shift_fraction,
-                 dr_transaction_cost = $transaction_cost,
+                 dr_shifting_cost = $shifting_cost,
                  dr_window_blocks = $window_blocks
              WHERE asset = 'demand'",
         )
@@ -111,7 +111,7 @@ end
     TulipaEnergyModel.create_model!(baseline)
     TulipaEnergyModel.solve_model!(baseline)
 
-    connection = _dr_tiny_fixture(; max_shift_fraction = 0.3, transaction_cost = 0.0)
+    connection = _dr_tiny_fixture(; max_shift_fraction = 0.3, shifting_cost = 0.0)
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
     TulipaEnergyModel.create_model!(energy_problem)
     TulipaEnergyModel.solve_model!(energy_problem)
@@ -125,7 +125,7 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset
-         SET demand_response_method = 'shifting_with_recovery'
+         SET demand_response_method = 'simple'
          WHERE asset = 'ccgt'",
     )
     error_messages = TEM._validate_demand_response!(String[], connection)
@@ -139,7 +139,7 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset
-         SET demand_response_method = 'shifting_with_recovery'
+         SET demand_response_method = 'simple'
          WHERE asset = 'demand'",
     )
     DuckDB.query(
@@ -158,7 +158,7 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset
-         SET demand_response_method = 'shifting_with_recovery_and_saturation'
+         SET demand_response_method = 'saturation'
          WHERE asset = 'demand'",
     )
 
@@ -178,10 +178,21 @@ end
 
     DuckDB.query(
         connection,
-        "UPDATE asset_milestone SET dr_saturation_up_fraction = 0.3 WHERE asset = 'demand'",
+        "UPDATE asset_milestone SET dr_saturation_up_fraction = 0.11 WHERE asset = 'demand'",
     )
     error_messages = TEM._validate_demand_response!(String[], connection)
-    @test any(occursin("cannot bind", message) for message in error_messages)
+    @test any(occursin("cannot exceed half", message) for message in error_messages)
+
+    DuckDB.query(
+        connection,
+        "UPDATE asset_milestone
+         SET dr_saturation_up_fraction = 0.08,
+             dr_saturation_down_fraction = 0.11
+         WHERE asset = 'demand'",
+    )
+    error_messages = TEM._validate_demand_response!(String[], connection)
+    @test any(occursin("dr_saturation_down_fraction", message) for message in error_messages)
+    @test any(occursin("cannot exceed half", message) for message in error_messages)
 
     DuckDB.query(
         connection,
@@ -191,21 +202,21 @@ end
     @test any(occursin("should be between 0 and 1", message) for message in error_messages)
 end
 
-@testitem "Demand response transaction cost has a small default" setup = [CommonSetup] tags =
+@testitem "Demand response shifting cost has a small default" setup = [CommonSetup] tags =
     [:unit, :data_preparation, :fast] begin
     connection = _tiny_fixture()
     DuckDB.query(
         connection,
-        "UPDATE asset_milestone SET dr_transaction_cost = NULL WHERE asset = 'demand'",
+        "UPDATE asset_milestone SET dr_shifting_cost = NULL WHERE asset = 'demand'",
     )
 
     TEM.populate_with_defaults!(connection)
     cost = only(
         DuckDB.query(
             connection,
-            "SELECT dr_transaction_cost FROM asset_milestone WHERE asset = 'demand'",
+            "SELECT dr_shifting_cost FROM asset_milestone WHERE asset = 'demand'",
         ),
-    ).dr_transaction_cost
+    ).dr_shifting_cost
     @test cost ≈ 1e-6
 end
 
@@ -215,7 +226,7 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset
-         SET demand_response_method = 'shifting_with_recovery_and_saturation'
+         SET demand_response_method = 'saturation'
          WHERE asset = 'demand'",
     )
     DuckDB.query(
@@ -301,7 +312,7 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset
-         SET demand_response_method = 'shifting_with_recovery_and_saturation'
+         SET demand_response_method = 'saturation'
          WHERE asset = 'demand'",
     )
     DuckDB.query(
@@ -445,7 +456,7 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset
-         SET demand_response_method = 'shifting_with_recovery'
+         SET demand_response_method = 'simple'
          WHERE asset = 'e_demand'",
     )
     DuckDB.query(
@@ -453,7 +464,7 @@ end
         "UPDATE asset_milestone
          SET dr_max_shift_fraction = 0.2,
              dr_window_blocks = 2,
-             dr_transaction_cost = 0.0
+             dr_shifting_cost = 0.0
          WHERE asset = 'e_demand'",
     )
     TulipaEnergyModel.EnergyProblem(connection)
@@ -509,7 +520,7 @@ end
     DuckDB.query(
         connection,
         "UPDATE asset
-         SET demand_response_method = 'shifting_with_recovery'
+         SET demand_response_method = 'simple'
          WHERE asset = 'demand'",
     )
     DuckDB.query(
@@ -517,7 +528,7 @@ end
         "UPDATE asset_milestone
          SET dr_max_shift_fraction = 0.2,
              dr_window_blocks = 3,
-             dr_transaction_cost = 0.0
+             dr_shifting_cost = 0.0
          WHERE asset = 'demand'",
     )
     DuckDB.query(
@@ -634,7 +645,7 @@ end
     TulipaEnergyModel.create_model!(baseline)
     TulipaEnergyModel.solve_model!(baseline)
 
-    connection = _dr_variable_resolution_fixture(; max_shift_fraction = 0.3, transaction_cost = 0.0)
+    connection = _dr_variable_resolution_fixture(; max_shift_fraction = 0.3, shifting_cost = 0.0)
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
     TulipaEnergyModel.create_model!(energy_problem)
     TulipaEnergyModel.solve_model!(energy_problem)

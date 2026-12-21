@@ -84,7 +84,7 @@
     breakdown_names =
         [row.name for row in DuckDB.query(connection, "SELECT name FROM obj_breakdown")]
     @test length(breakdown_names) == 13
-    @test "demand_response_transaction_cost" in breakdown_names
+    @test "demand_response_shifting_cost" in breakdown_names
 
     TEM.solve_model!(energy_problem)
     TEM.save_solution!(energy_problem)
