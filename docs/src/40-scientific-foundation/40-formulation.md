@@ -892,7 +892,11 @@ s^{\text{dr}}_{a,k_y,b_{k_y}} = s^{\text{dr}}_{a,k_y,b^{-}} + \frac{\left(v^{\te
 -p^{\text{dr saturation down}}_{a,y} \leq s^{\text{dr}}_{a,k_y,b_{k_y}} \leq p^{\text{dr saturation up}}_{a,y}
 ```
 
-The parameters [`dr_saturation_up_fraction`](@ref table-schemas) and [`dr_saturation_down_fraction`](@ref table-schemas) independently bound cumulative upward and downward shifting as fractions of baseline window volume. Both are required in saturation mode and must lie in $[0,p^{\text{dr max shift}}_{a,y}]$. For any prefix of a recovery window, the total possible shifted volume is at most $p^{\text{dr max shift}}_{a,y}$ times that prefix's baseline volume, which cannot exceed the full-window baseline volume. Therefore a saturation cap above the per-block maximum shift fraction can never bind. A cap of zero is the strictest limit: it forces the cumulative net shift to zero after every block; it does not disable saturation. The existing window recovery equality returns the state to zero at the window end; no saturation state carries across windows or representative-period boundaries. If $V^0_{a,k_y,w}=0$, the per-block deviation bounds already force both DR deviations to zero, and the saturation state is fixed at zero.
+The parameters [`dr_saturation_up_fraction`](@ref table-schemas) and [`dr_saturation_down_fraction`](@ref table-schemas) independently bound cumulative upward and downward shifting as fractions of baseline window volume. Both are required in saturation mode and must lie in $[0,p^{\text{dr max shift}}_{a,y}]$.
+
+For any prefix of a recovery window, the total possible shifted volume is at most $p^{\text{dr max shift}}_{a,y}$ times that prefix's baseline volume, which cannot exceed the full-window baseline volume. Therefore a saturation cap above the per-block maximum shift fraction can never bind. A cap of zero is the strictest limit: it forces the cumulative net shift to zero after every block; it does not disable saturation.
+
+The existing window recovery equality returns the state to zero at the window end; no saturation state carries across windows or representative-period boundaries. If $V^0_{a,k_y,w}=0$, the per-block deviation bounds already force both DR deviations to zero, and the saturation state is fixed at zero.
 
 ### Constraints for Energy Storage Assets
 
