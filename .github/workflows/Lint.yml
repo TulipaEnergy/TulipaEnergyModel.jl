@@ -28,7 +28,7 @@ jobs:
         uses: julia-actions/cache@v3
       - name: Install JuliaFormatter.jl
         run: |
-          julia -e 'using Pkg; pkg"add JuliaFormatter"'
+          julia -e 'using Pkg; Pkg.add(Pkg.PackageSpec(name="JuliaFormatter", version="2.14.12"))'
       - name: Hack for setup-python cache # https://github.com/actions/setup-python/issues/807
         run: touch requirements.txt
       - name: Setup Python
