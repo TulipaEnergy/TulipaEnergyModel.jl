@@ -260,15 +260,14 @@ end
     increase_variables = energy_problem.variables[:dr_demand_increase].container
     decrease_variables = energy_problem.variables[:dr_demand_decrease].container
     saturation_constraints = energy_problem.model[:dr_saturation]
-    transitions = collect(
-        DuckDB.query(
-            connection,
-            "SELECT saturation_id, increase_id, decrease_id,
+    transition_rows = DuckDB.query(
+        connection,
+        "SELECT saturation_id, increase_id, decrease_id,
                     previous_saturation_id, block_duration, window_id
              FROM cons_dr_saturation
              ORDER BY id",
-        ),
     )
+    transitions = collect(transition_rows)
     @test length(saturation_constraints) == length(transitions)
 
     window_scales = Dict{Int,Float64}()
