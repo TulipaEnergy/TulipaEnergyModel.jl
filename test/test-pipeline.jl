@@ -18,8 +18,20 @@ end
     energy_problem = TulipaEnergyModel.EnergyProblem(connection)
     TulipaEnergyModel.create_model!(energy_problem)
     TulipaEnergyModel.solve_model!(energy_problem)
+
+    # A constraint without attached constraints is skipped with a warning,
+    # and an empty constraint is skipped silently
+    DuckDB.execute(connection, "CREATE TABLE cons_no_attached (id INTEGER)")
+    DuckDB.execute(connection, "INSERT INTO cons_no_attached VALUES (1)")
+    energy_problem.constraints[:no_attached] =
+        TulipaEnergyModel.TulipaConstraint(connection, "cons_no_attached")
+    DuckDB.execute(connection, "CREATE TABLE cons_empty (id INTEGER)")
+    energy_problem.constraints[:empty] =
+        TulipaEnergyModel.TulipaConstraint(connection, "cons_empty")
+
     # Primal values are saved even when duals are not computed
-    TulipaEnergyModel.save_solution!(energy_problem; compute_duals = false)
+    @test_logs (:warn, "Constraint no_attached has no attached constraints!") match_mode =
+        :any TulipaEnergyModel.save_solution!(energy_problem; compute_duals = false)
 
     # The consumer balance table has a primal value column
     columns = [
