@@ -446,26 +446,6 @@ This definition of the discount factor at year $y$ includes the discounts for th
 
 ### Objective Function Definition
 
-The demand-response shifting-cost component is aggregated using expected representative-period frequencies and is added separately from the scenario-indexed operating costs. It is therefore not included in the CVaR term in the current formulation.
-
-Let $\Delta b_{k_y}=b^{\text{end}}_{k_y}-b^{\text{start}}_{k_y}+1$ be the number of base timesteps in DR block $b_{k_y}$, $\rho_{k_y}$ its base-timestep duration in hours, $c^{\text{DR shifting}}_{a,y}$ the shifting-cost rate in currency per MWh, and $D^{\text{op}}_{a,y}$ the operation discount weight.
-
-For scenario probability $p_s$ and representative-period mapping weight $w_{s,y,p}$, the expected occurrence weight is:
-
-```math
-\Omega_{y,k_y} = \sum_{s \in \mathcal{S}} p_s \sum_{p \in \mathcal{P}_{s,y,k_y}} w_{s,y,p}
-```
-
-Here, $\mathcal{P}_{s,y,k_y}$ is the set of original periods mapped to representative period $k_y$ in scenario $s$ for milestone year $y$.
-
-The shifting-cost component is:
-
-```math
-C^{\text{DR shifting}} = \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{DR}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}_{k_y}} D^{\text{op}}_{a,y} \, \Omega_{y,k_y} \, \rho_{k_y} \, \Delta b_{k_y} \, c^{\text{DR shifting}}_{a,y} \, v^{\text{dr+}}_{a,k_y,b_{k_y}}
-```
-
-The cost rate is applied to upward shifted demand; multiplying by timestep duration and block length converts the power deviation to shifted energy. In the full objective, this component is weighted by $(1-p^{\lambda})$. It is not included in the scenario-indexed operating costs or the CVaR term in the current formulation.
-
 The objective function is formulated as a two-stage stochastic optimization problem, where the investment decisions are the first-stage variables and the expected value of the operation variables is in the second stage. When the risk aversion weight $p^{\lambda} > 0$ and there are multiple stochastic scenarios ($|\mathcal{S}| > 1$), the model uses a mean-CVaR (Conditional Value at Risk) formulation to incorporate risk into the objective to the operation costs (i.e., the risk measure only applies to uncertain quantities).
 
 ```math
@@ -505,6 +485,28 @@ start\_up\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{u
 shut\_down\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{shut down cost}}_{a,y} \cdot v^{\text{shut down}}_{a,k_y,b_{k_y}}
 \end{aligned}
 ```
+
+#### Demand Response Shifting Cost
+
+The demand-response shifting-cost component is aggregated using expected representative-period frequencies and is added separately from the scenario-indexed operating costs. It is therefore not included in the CVaR term in the current formulation.
+
+Let $\Delta b_{k_y}=b^{\text{end}}_{k_y}-b^{\text{start}}_{k_y}+1$ be the number of base timesteps in DR block $b_{k_y}$, $\rho_{k_y}$ its base-timestep duration in hours, $c^{\text{DR shifting}}_{a,y}$ the shifting-cost rate in currency per MWh, and $D^{\text{op}}_{a,y}$ the operation discount weight.
+
+For scenario probability $p_s$ and representative-period mapping weight $w_{s,y,p}$, the expected occurrence weight is:
+
+```math
+\Omega_{y,k_y} = \sum_{s \in \mathcal{S}} p_s \sum_{p \in \mathcal{P}_{s,y,k_y}} w_{s,y,p}
+```
+
+Here, $\mathcal{P}_{s,y,k_y}$ is the set of original periods mapped to representative period $k_y$ in scenario $s$ for milestone year $y$.
+
+The shifting-cost component is:
+
+```math
+C^{\text{DR shifting}} = \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{DR}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}_{k_y}} D^{\text{op}}_{a,y} \, \Omega_{y,k_y} \, \rho_{k_y} \, \Delta b_{k_y} \, c^{\text{DR shifting}}_{a,y} \, v^{\text{dr+}}_{a,k_y,b_{k_y}}
+```
+
+The cost rate is applied to upward shifted demand; multiplying by timestep duration and block length converts the power deviation to shifted energy. In the full objective, this component is weighted by $(1-p^{\lambda})$. It is not included in the scenario-indexed operating costs or the CVaR term in the current formulation.
 
 ## [Constraints](@id math-constraints)
 
