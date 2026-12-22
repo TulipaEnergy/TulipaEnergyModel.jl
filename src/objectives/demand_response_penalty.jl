@@ -3,13 +3,7 @@
 
 Adds the weighted shifting cost for upward demand shifts to the objective.
 """
-function _add_demand_response_shifting_cost!(
-    connection,
-    model,
-    variables,
-    objective_expr,
-    lambda,
-)
+function _add_demand_response_shifting_cost!(connection, model, variables, objective_expr, lambda)
     d_increase = variables[:dr_demand_increase].container
 
     shifting_cost = JuMP.AffExpr(0.0)
@@ -57,11 +51,7 @@ function _add_demand_response_shifting_cost!(
         ORDER BY dr.id
         ",
     )
-        JuMP.add_to_expression!(
-            shifting_cost,
-            row.coefficient::Float64,
-            d_increase[row.id::Int64],
-        )
+        JuMP.add_to_expression!(shifting_cost, row.coefficient::Float64, d_increase[row.id::Int64])
     end
 
     @expression(model, demand_response_shifting_cost, (1 - lambda) * shifting_cost)

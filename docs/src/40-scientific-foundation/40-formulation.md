@@ -935,11 +935,11 @@ Within a DR block, the increase or decrease is a block-level power deviation. It
 
 The following examples use a 100 MW baseline and `dr_max_shift_fraction = 0.2`, so a DR block can increase or decrease demand by at most 20 MW. They illustrate how the same `dr_window_blocks` value can describe different elapsed times.
 
-| Time representation | DR blocks | `dr_window_blocks` | Resulting recovery windows |
-| --- | --- | ---: | --- |
-| Six 1-hour timesteps; one timestep per DR block | `1:1`, `2:2`, ..., `6:6` | 3 | Blocks 1-3 and 4-6; each window is 3 hours. |
-| Four 3-hour timesteps; one timestep per DR block | `1:1`, `2:2`, `3:3`, `4:4` | 2 | Blocks 1-2 and 3-4; each window is 6 hours. A 20 MW change in one block shifts 60 MWh. |
-| Six 1-hour timesteps; two relevant flows use different partitions, `1:2`/`3:6` and `1:3`/`4:6` | Consumer-balance blocks `1:2`, `3:3`, `4:6` | 2 | Blocks `1:2` and `3:3` form a 3-hour window; `4:6` is a separate final window. |
+| Time setup                                                   | DR blocks                            | `dr_window_blocks` | Windows                                   |
+| ------------------------------------------------------------ | ------------------------------------ | -----------------: | ----------------------------------------- |
+| 6 hourly timesteps, one per block                            | `1:1`, `2:2`, ..., `6:6`             |                  3 | `1:3` and `4:6` (3 hours each)            |
+| 4 timesteps of 3 hours each, one per block                   | `1:1`, `2:2`, `3:3`, `4:4`           |                  2 | `1:2` and `3:4` (6 hours each)            |
+| Hourly; flow partitions `1:2;3:6` and `1:3;4:6`              | `1:2`, `3:3`, `4:6`                  |                  2 | `1:2` + `3:3` (3 hours); `4:6` alone      |
 
 In the third example, if baseline demand is 100 MW throughout the first window, a 10 MW increase in block `1:2` shifts 20 MWh, while a 20 MW decrease in block `3:3` recovers 20 MWh. The unequal block durations matter: the recovery equation weights each block by its number of underlying timesteps. With saturation enabled, the first block moves the state by $20/300 \approx 0.067$, because the full 3-hour window contains 300 MWh of baseline demand. An upward saturation cap of 0.05 would therefore restrict that 10 MW increase, even though it satisfies the per-block 20% limit.
 
