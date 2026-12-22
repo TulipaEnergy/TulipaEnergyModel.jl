@@ -377,8 +377,8 @@ end
     decommission = energy_problem.variables[:assets_decommission].container[decommission_id]
 
     for (asset, ramp_limit) in (
-        ("wind", JuMP.@expression(model, 0.6 + 12.5 * investment - 5.0 * decommission)),
-        ("ccgt", 400.0),
+        ("wind", JuMP.@expression(model, 0.0006 + 0.0125 * investment - 0.005 * decommission)),
+        ("ccgt", 0.4),
     )
         rows = collect(
             DuckDB.query(

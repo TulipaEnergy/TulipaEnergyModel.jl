@@ -369,7 +369,7 @@
       "default": null,
       "description": "Total outgoing flow of the asset in the timestep before the start of each representative period. Used by the unit commitment ramping and start-up/shut-down output limits in the first time block. Requires `initial_units_on`. If null, empty, or missing, the ramping constraints in the first time block are cyclic when `initial_units_on` is also null, and are skipped (except the start-up limit) otherwise.",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "initial_storage_level": {
       "constraints": {

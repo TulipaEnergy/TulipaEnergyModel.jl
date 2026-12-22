@@ -37,11 +37,11 @@ We model a small electricity system with **two stochastic scenarios** representi
 
 The system has four assets:
 
-| Asset    | Type                  | Description                          |
-| -------- | --------------------- | ------------------------------------ |
+| Asset    | Type                  | Description                           |
+| -------- | --------------------- | ------------------------------------- |
 | `wind`   | Producer (investable) | Wind farm, 0.1 GW/unit, 0 M€/GWh      |
-| `ocgt`   | Producer (existing)   | Gas turbine, 0.1 GW, 0.05 M€/GWh        |
-| `demand` | Consumer              | Constant demand of 0.1 GW            |
+| `ocgt`   | Producer (existing)   | Gas turbine, 0.1 GW, 0.05 M€/GWh      |
+| `demand` | Consumer              | Constant demand of 0.1 GW             |
 | `ens`    | Producer (existing)   | Energy not served, 0.2 GW, 0.5 M€/GWh |
 
 Wind is the **only investable asset** with investment cost 0.1 M€/GW. The optimizer decides how much wind capacity to build (up to 0.1 GW = 1 unit) before the scenarios are revealed.
@@ -236,17 +236,17 @@ Surprisingly, the fully risk-averse model **does not invest in wind at all**. Wh
 
 With no wind (0 units):
 
-| Scenario       | Total operational cost                 |
-| -------------- | -------------------------------------- |
-| Good wind year | 3 x 0.1 GW × 3 h × 0.05 M€/GWh = 0.045 M€ |
-| Bad wind year  |`3 x 0.1 GW × 3 h × 0.05 M€/GWh = 0.045 M€ |
+| Scenario       | Total operational cost                     |
+| -------------- | ------------------------------------------ |
+| Good wind year | 3 x 0.1 GW × 3 h × 0.05 M€/GWh = 0.045 M€  |
+| Bad wind year  | `3 x 0.1 GW × 3 h × 0.05 M€/GWh = 0.045 M€ |
 
 Both scenarios have identical cost = 0.045 M€, so CVaR = 0.045 M€.
 
 With 1 unit of wind (0.1 GW):
 
-| Scenario       | Total operational cost                |
-| -------------- | ------------------------------------- |
+| Scenario       | Total operational cost                      |
+| -------------- | ------------------------------------------- |
 | Good wind year | 3 x 0.01 GW × 3 h × 0.05 M€/GWh = 0.0045 M€ |
 | Bad wind year  | 3 x 0.09 GW × 3 h × 0.05 M€/GWh = 0.0405 M€ |
 
@@ -256,11 +256,11 @@ CVaR$_{0.8}$ = 0.0405 M€ (the 80th-percentile worst case is the bad scenario).
 
 ### Results Summary
 
-| $\lambda$               | Wind invested | Objective | E[cost]  | CVaR$_{0.8}$ |
-| ----------------------- | ------------- | --------- | -------- | ------------ |
-| 0.0 (risk-neutral)      | 1 unit        | 0.0289 M€ | 0.0189 M€ | -            |
-| 0.5 (balanced)          | 1 unit        | 0.0397 M€ | 0.0189 M€ | 0.0405 M€     |
-| 1.0 (fully risk-averse) | 0 units       | 0.045 M€  | -         | 0.045 M€      |
+| $\lambda$               | Wind invested | Objective | E[cost]   | CVaR$_{0.8}$ |
+| ----------------------- | ------------- | --------- | --------- | ------------ |
+| 0.0 (risk-neutral)      | 1 unit        | 0.0289 M€ | 0.0189 M€ | ------------ |
+| 0.5 (balanced)          | 1 unit        | 0.0397 M€ | 0.0189 M€ | 0.0405 M€    |
+| 1.0 (fully risk-averse) | 0 units       | 0.045 M€  | --------- | 0.045 M€     |
 
 The transition from "invest" to "don't invest" occurs at $\lambda^* \approx 0.745$. For $\lambda < \lambda^*$ the expected savings dominate; for $\lambda > \lambda^*$ CVaR reduction dominates.
 
