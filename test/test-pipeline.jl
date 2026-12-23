@@ -62,6 +62,27 @@ end
     # JuMP moves the demand term to the right-hand side, so the primal value
     # is the demand met in each time block, which is positive here
     @test all(saved_values .> 0)
+
+    # Computing duals must preserve the saved primal values
+    @test_logs (:warn, "Constraint no_attached has no attached constraints!") match_mode = :any TulipaEnergyModel.save_solution!(
+        energy_problem;
+        compute_duals = true,
+    )
+    columns = [
+        row.column_name for row in DuckDB.query(
+            connection,
+            "SELECT column_name FROM duckdb_columns() WHERE table_name = 'cons_balance_consumer'",
+        )
+    ]
+    @test "dual_balance_consumer" in columns
+
+    saved_values_after_duals = [
+        row.solution_balance_consumer for row in DuckDB.query(
+            connection,
+            "SELECT solution_balance_consumer FROM cons_balance_consumer ORDER BY id",
+        )
+    ]
+    @test saved_values_after_duals ≈ expected_values
 end
 
 @testsnippet PipelineSetup begin

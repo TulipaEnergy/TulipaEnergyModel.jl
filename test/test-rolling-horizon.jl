@@ -341,16 +341,24 @@ end
         compute_duals = false,
         show_log = :none,
     )
-    @test !(
-        "dual_balance_consumer" in [
-            row.column_name for row in DuckDB.query(
-                connection,
-                """
-                FROM duckdb_columns WHERE table_name = 'cons_balance_consumer'
-                """,
-            )
-        ]
-    )
+    columns = [
+        row.column_name for row in DuckDB.query(
+            connection,
+            "FROM duckdb_columns WHERE table_name = 'cons_balance_consumer'",
+        )
+    ]
+    @test "solution_balance_consumer" in columns
+    @test !("dual_balance_consumer" in columns)
+
+    solution_balance_consumer = [
+        row.solution_balance_consumer for row in DuckDB.query(
+            connection,
+            "SELECT solution_balance_consumer FROM cons_balance_consumer ORDER BY id",
+        )
+    ]
+    @test length(solution_balance_consumer) == expected_number_cons
+    @test !any(ismissing.(solution_balance_consumer))
+    @test !any(isnan.(solution_balance_consumer))
 
     # With duals
     TulipaEnergyModel.run_rolling_horizon(
