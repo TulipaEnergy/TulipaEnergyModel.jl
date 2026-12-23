@@ -452,8 +452,7 @@ The objective function is formulated as a two-stage stochastic optimization prob
 \begin{aligned}
 \text{{minimize}} & \quad assets\_investment\_cost +assets\_fixed\_cost \\
                   & + flows\_investment\_cost + flows\_fixed\_cost \\
-                  & + (1 - p^{\lambda}) \cdot \bigg[\sum_{s \in \mathcal{S}} p^{\text{probability}}_{s} \cdot (flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s}) \bigg] \\
-                                    & + (1 - p^{\lambda}) \cdot C^{\text{DR shifting}} \\
+                  & + (1 - p^{\lambda}) \cdot \bigg[\sum_{s \in \mathcal{S}} p^{\text{probability}}_{s} \cdot (flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s} + dr\_shifting\_cost_{s}) \bigg] \\
                         & + p^{\lambda} \cdot \text{CVaR}_{p^{\alpha}}
 \end{aligned}
 ```
@@ -482,31 +481,12 @@ flows\_operational\_cost_{s} &=
 & + \sum_{f \in F^{\text{out}}_{a,y} | a \in \mathcal{A}^{\text{compact efficiencies}}}  \sum_{v \in \mathcal{V}} (p^{\text{commodity price}}_{f, y} / p^{\text{producer efficiency}}_{f, v} + p^{\text{operational cost}}_{f, y}) \cdot v^{\text{vintage flow}}_{f,v,k_y,b_{k_y}} \bigg) \\
 unit\_on\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B_{k_y}}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{units on cost}}_{a,y} \cdot p^{\text{duration}}_{b_{k_y}} \cdot v^{\text{units on}}_{a,k_y,b_{k_y}} \\
 start\_up\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{start up cost}}_{a,y} \cdot v^{\text{start up}}_{a,k_y,b_{k_y}} \\
-shut\_down\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{shut down cost}}_{a,y} \cdot v^{\text{shut down}}_{a,k_y,b_{k_y}}
+shut\_down\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{shut down cost}}_{a,y} \cdot v^{\text{shut down}}_{a,k_y,b_{k_y}} \\
+dr\_shifting\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{dr}}} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}_{k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{dr shifting cost}}_{a,y} \cdot p^{\text{duration}}_{b_{k_y}} \cdot v^{\text{dr+}}_{a,k_y,b_{k_y}}
 \end{aligned}
 ```
 
-#### Demand Response Shifting Cost
-
-The demand-response shifting-cost component is aggregated using expected representative-period frequencies and is added separately from the scenario-indexed operating costs. It is therefore not included in the CVaR term in the current formulation.
-
-Let $\Delta b_{k_y}=b^{\text{end}}_{k_y}-b^{\text{start}}_{k_y}+1$ be the number of base timesteps in DR block $b_{k_y}$, $\rho_{k_y}$ its base-timestep duration in hours, $c^{\text{DR shifting}}_{a,y}$ the shifting-cost rate in currency per MWh, and $D^{\text{op}}_{a,y}$ the operation discount weight.
-
-For scenario probability $p_s$ and representative-period mapping weight $w_{s,y,p}$, the expected occurrence weight is:
-
-```math
-\Omega_{y,k_y} = \sum_{s \in \mathcal{S}} p_s \sum_{p \in \mathcal{P}_{s,y,k_y}} w_{s,y,p}
-```
-
-Here, $\mathcal{P}_{s,y,k_y}$ is the set of original periods mapped to representative period $k_y$ in scenario $s$ for milestone year $y$.
-
-The shifting-cost component is:
-
-```math
-C^{\text{DR shifting}} = \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{DR}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}_{k_y}} D^{\text{op}}_{a,y} \, \Omega_{y,k_y} \, \rho_{k_y} \, \Delta b_{k_y} \, c^{\text{DR shifting}}_{a,y} \, v^{\text{dr+}}_{a,k_y,b_{k_y}}
-```
-
-The cost rate is applied to upward shifted demand; multiplying by timestep duration and block length converts the power deviation to shifted energy. In the full objective, this component is weighted by $(1-p^{\lambda})$. It is not included in the scenario-indexed operating costs or the CVaR term in the current formulation.
+The cost per MWh of upward demand shifts $p^{\text{dr shifting cost}}_{a,y}$ is the same across scenarios. Total shifting costs vary with the representative-period weights $p^{\text{rp weight}}_{s,k_y}$. Multiplying upward demand deviations by the block duration (timestep resolution times the number of timesteps) gives the shifted energy in MWh.
 
 ## [Constraints](@id math-constraints)
 
@@ -1345,7 +1325,7 @@ where the total operational cost per scenario $s$ is:
 
 ```math
 \begin{aligned}
-total\_operational\_cost_{s} = & \; flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s}
+total\_operational\_cost_{s} = & \; flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s} + dr\_shifting\_cost_{s}
 \end{aligned}
 ```
 
