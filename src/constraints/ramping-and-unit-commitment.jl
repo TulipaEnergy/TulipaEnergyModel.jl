@@ -432,6 +432,7 @@ function add_ramping_constraints!(
     )
         cons = constraints[table_name]
         indices = indices_dict[table_name]
+        outgoing = cons.expressions[:outgoing]
         suffix = replace(string(table_name), "max_ramp_without_unit_commitment" => "")
         max_ramp_up_name = Symbol("max_ramp_up_without_unit_commitment$suffix")
         max_ramp_down_name = Symbol("max_ramp_down_without_unit_commitment$suffix")
@@ -446,8 +447,7 @@ function add_ramping_constraints!(
                 else
                     @constraint(
                         model,
-                        cons.expressions[:outgoing][row.id] -
-                        cons.expressions[:outgoing][row.id-1] ≤
+                        outgoing[row.id] - outgoing[row.previous_id::Int] ≤
                         row.max_ramp_up *
                         min_outgoing_flow_duration *
                         profile_times_capacity[table_name][row.id],
@@ -468,8 +468,7 @@ function add_ramping_constraints!(
                 else
                     @constraint(
                         model,
-                        cons.expressions[:outgoing][row.id] -
-                        cons.expressions[:outgoing][row.id-1] ≥
+                        outgoing[row.id] - outgoing[row.previous_id::Int] ≥
                         -row.max_ramp_down *
                         min_outgoing_flow_duration *
                         profile_times_capacity[table_name][row.id],
@@ -519,8 +518,10 @@ end
     _append_ramping_with_unit_commitment_data_to_indices(connection, table_name, rolling_horizon)
 
 Return the indices of `cons_\$table_name` with the ramping data (see `_append_ramping_data_to_indices`) and the data
-needed for the first time block:
+needed to link each time block to the previous one:
 
+- `previous_id`: the id of the previous time block of the representative period (NULL in the first
+  time block). The ids are not assumed to follow the time blocks.
 - `cycle_id`: the id of the last time block of the representative period (cyclic condition).
 - `initial_units_on` and `initial_output_flow`: the initial state of the asset.
 - `param_initial_units_on_id`, `param_initial_flow_above_min_operating_point_id`, and
@@ -553,6 +554,10 @@ function _append_ramping_with_unit_commitment_data_to_indices(
             asset.max_ramp_up,
             asset.max_ramp_down,
             assets_profiles.profile_name,
+            LAG(cons.id) OVER (
+                PARTITION BY cons.asset, cons.milestone_year, cons.rep_period
+                ORDER BY cons.time_block_start
+            ) AS previous_id,
             LAST_VALUE(cons.id) OVER (
                 PARTITION BY cons.asset, cons.milestone_year, cons.rep_period
                 ORDER BY cons.time_block_start
@@ -588,7 +593,7 @@ Return the id of the time block before `row` in the ramping constraints with uni
 In the first time block, this is the last time block of the representative period (cyclic condition).
 """
 function _previous_ramping_id(row)
-    return row.time_block_start > 1 ? row.id::Int - 1 : row.cycle_id::Int
+    return row.time_block_start > 1 ? row.previous_id::Int : row.cycle_id::Int
 end
 
 """
@@ -611,11 +616,22 @@ function _initial_flow_above_min_operating_point(row, param_container, rolling_h
     )
 end
 
+"""
+    _append_ramping_data_to_indices_aggregated_vintage_method(connection, table_name)
+
+Return the indices of `cons_\$table_name` with the ramping data of the aggregated vintage method,
+including `previous_id`: the id of the previous time block of the representative period (NULL in
+the first time block). The ids are not assumed to follow the time blocks.
+"""
 function _append_ramping_data_to_indices_aggregated_vintage_method(connection, table_name)
     return DuckDB.query(
         connection,
         "SELECT
             cons.*,
+            LAG(cons.id) OVER (
+                PARTITION BY cons.asset, cons.milestone_year, cons.rep_period
+                ORDER BY cons.time_block_start
+            ) AS previous_id,
             asset.capacity,
             asset.max_ramp_up,
             asset.max_ramp_down,
@@ -635,22 +651,40 @@ function _append_ramping_data_to_indices_aggregated_vintage_method(connection, t
     )
 end
 
+"""
+    _append_ramping_data_to_indices_compact_vintage_method(connection, table_name)
+
+Return the indices of `cons_\$table_name` with the ramping data of the compact vintage method,
+including `previous_id`: the id of the previous time block of the representative period (NULL in
+the first time block). The ids are not assumed to follow the time blocks.
+"""
 function _append_ramping_data_to_indices_compact_vintage_method(connection, table_name)
     return DuckDB.query(
         connection,
-        "SELECT
+        "WITH cons_neighbors AS (
+            SELECT
+                cons.id,
+                LAG(cons.id) OVER (
+                    PARTITION BY cons.asset, cons.milestone_year, cons.rep_period
+                    ORDER BY cons.time_block_start
+                ) AS previous_id
+            FROM cons_$table_name AS cons
+        )
+        SELECT
             cons.id,
             ANY_VALUE(cons.asset) AS asset,
             ANY_VALUE(cons.milestone_year) AS milestone_year,
             ANY_VALUE(cons.rep_period) AS rep_period,
             ANY_VALUE(cons.time_block_start) AS time_block_start,
             ANY_VALUE(cons.time_block_end) AS time_block_end,
+            ANY_VALUE(cons_neighbors.previous_id) AS previous_id,
             ANY_VALUE(asset.capacity) AS capacity,
             ANY_VALUE(asset.max_ramp_up) AS max_ramp_up,
             ANY_VALUE(asset.max_ramp_down) AS max_ramp_down,
             ARRAY_AGG(expr_avail.id ORDER BY expr_avail.commission_year) AS avail_indices,
             ARRAY_AGG(avail_profile.profile_name ORDER BY expr_avail.commission_year) AS avail_profile_name
         FROM cons_$table_name AS cons
+        LEFT JOIN cons_neighbors ON cons.id = cons_neighbors.id
         LEFT JOIN asset ON cons.asset = asset.asset
         LEFT JOIN expr_available_asset_units_compact_vintage_method AS expr_avail
             ON cons.asset = expr_avail.asset

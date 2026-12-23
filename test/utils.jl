@@ -221,6 +221,27 @@
     end
 
     """
+        _reverse_ramping_constraint_ids!(connection)
+
+    Reverse the ids of the ramping constraint tables (`id = n + 1 - id`), so that they no longer follow
+    the time blocks. The ids remain a permutation of `1:n`, as when DuckDB assigns them in parallel.
+    Call it after `EnergyProblem(connection)` and before `create_model!`.
+    """
+    function _reverse_ramping_constraint_ids!(connection::DuckDB.DB)
+        for table_name in (
+            "cons_max_ramp_with_unit_commitment",
+            "cons_max_ramp_without_unit_commitment_aggregated_vintage_method",
+            "cons_max_ramp_without_unit_commitment_compact_vintage_method",
+        )
+            DuckDB.query(
+                connection,
+                "UPDATE $table_name SET id = (SELECT COUNT(*) FROM $table_name) + 1 - id",
+            )
+        end
+        return nothing
+    end
+
+    """
     compare_tokens(e, a) -> Bool
 
     Compare two string tokens for equality.

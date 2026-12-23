@@ -91,6 +91,28 @@ end
     @test energy_problem.objective_value ≈ 302419.52581 atol = 1e-5
 end
 
+@testitem "UC ramping Case Study with ramping ids not in time order" setup = [CommonSetup] tags =
+    [:case_study, :integration, :slow] begin
+    # On large instances, DuckDB may assign the ramping constraint ids in any order,
+    # which must not change the solution.
+    connection = DBInterface.connect(DuckDB.DB)
+    _read_csv_folder(connection, joinpath(INPUT_FOLDER, "UC-ramping"))
+    energy_problem = TulipaEnergyModel.EnergyProblem(connection; show_log = :none)
+    _reverse_ramping_constraint_ids!(connection)
+    TulipaEnergyModel.create_model!(
+        energy_problem;
+        optimizer = HiGHS.Optimizer,
+        optimizer_parameters = Dict(
+            "output_flag" => false,
+            "mip_rel_gap" => 0.0,
+            "mip_feasibility_tolerance" => 1e-5,
+        ),
+        show_log = :none,
+    )
+    TulipaEnergyModel.solve_model!(energy_problem)
+    @test energy_problem.objective_value ≈ 302419.52581 atol = 1e-5
+end
+
 @testitem "Tiny Variable Resolution Case Study" setup = [CommonSetup] tags =
     [:case_study, :integration, :slow] begin
     dir = joinpath(INPUT_FOLDER, "Variable Resolution")
