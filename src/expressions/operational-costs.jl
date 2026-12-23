@@ -2,7 +2,7 @@
     add_operational_cost_expressions!(connection, model, variables, expressions, profiles)
 
 Create and attach per-scenario operational cost expressions for flows,
-vintage flows, units-on, start-up, and shut-down variables.
+vintage flows, units-on, start-up, shut-down, and demand-response increases.
 
 These expressions are later reused by the objective builder and by the CVaR
 tail-excess expression/constraint path, so scenario-indexed costs are computed
@@ -37,6 +37,12 @@ function add_operational_cost_expressions!(connection, model, variables, express
             uc_transition,
         )
     end
+    _add_demand_response_shifting_cost_per_scenario_expressions!(
+        connection,
+        model,
+        variables,
+        expressions,
+    )
 
     return nothing
 end
@@ -217,6 +223,38 @@ function _add_units_on_operational_cost_per_scenario_expressions!(
                     sum(
                         cost * units_on[var_id::Int64] for
                         (cost, var_id) in zip(row.arr_cost, row.var_units_on_ids)
+                    ),
+                )
+            else
+                @expression(model, 0.0)
+            end for row in indices
+        ],
+    )
+
+    return nothing
+end
+
+function _add_demand_response_shifting_cost_per_scenario_expressions!(
+    connection,
+    model,
+    variables,
+    expressions,
+)
+    expr_name = :demand_response_shifting_cost_per_scenario
+    expr = _create_scenario_cost_expression!(connection, expressions, expr_name)
+    demand_increase = variables[:dr_demand_increase].container
+    indices = _query_demand_response_shifting_cost_per_scenario_indices(connection, expr_name)
+
+    attach_expression!(
+        expr,
+        :cost,
+        JuMP.AffExpr[
+            if !isempty(row.var_ids)
+                @expression(
+                    model,
+                    sum(
+                        cost * demand_increase[var_id::Int64] for
+                        (cost, var_id) in zip(row.arr_cost, row.var_ids)
                     ),
                 )
             else
@@ -570,6 +608,64 @@ function _query_units_on_operational_cost_per_scenario_indices(connection, expr_
             COALESCE(uops.arr_cost, []) AS arr_cost
         FROM expr_$expr_name AS expr
         LEFT JOIN units_on_per_scenario AS uops ON expr.scenario = uops.scenario
+        ORDER BY expr.id
+        """,
+    )
+end
+
+function _query_demand_response_shifting_cost_per_scenario_indices(connection, expr_name)
+    return DuckDB.query(
+        connection,
+        """
+        WITH rp_weight AS (
+            SELECT
+                milestone_year,
+                rep_period,
+                scenario,
+                SUM(weight) AS total_weight_per_scenario
+            FROM rep_periods_mapping
+            GROUP BY milestone_year, rep_period, scenario
+        ),
+        rp_res AS (
+            SELECT
+                milestone_year,
+                rep_period,
+                ANY_VALUE(resolution) AS resolution
+            FROM rep_periods_data
+            GROUP BY milestone_year, rep_period
+        ),
+        dr_shifting_cost_per_scenario AS (
+            SELECT
+                rp_weight.scenario,
+                ARRAY_AGG(var.id ORDER BY var.id) AS var_ids,
+                ARRAY_AGG(
+                    obj.weight_for_operation_discounts
+                    * rp_weight.total_weight_per_scenario
+                    * rp_res.resolution
+                    * (var.time_block_end - var.time_block_start + 1)
+                    * obj.dr_shifting_cost
+                    ORDER BY var.id
+                ) AS arr_cost
+            FROM var_dr_demand_increase AS var
+            LEFT JOIN t_objective_assets AS obj
+                ON var.asset = obj.asset
+                AND var.milestone_year = obj.milestone_year
+            LEFT JOIN rp_weight
+                ON var.milestone_year = rp_weight.milestone_year
+                AND var.rep_period = rp_weight.rep_period
+            LEFT JOIN rp_res
+                ON var.milestone_year = rp_res.milestone_year
+                AND var.rep_period = rp_res.rep_period
+            GROUP BY rp_weight.scenario
+        )
+        SELECT
+            expr.id,
+            expr.scenario,
+            expr.probability,
+            COALESCE(dr.var_ids, []) AS var_ids,
+            COALESCE(dr.arr_cost, []) AS arr_cost
+        FROM expr_$expr_name AS expr
+        LEFT JOIN dr_shifting_cost_per_scenario AS dr ON expr.scenario = dr.scenario
         ORDER BY expr.id
         """,
     )

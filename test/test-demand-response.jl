@@ -59,6 +59,9 @@ end
     n_dr =
         only(DuckDB.query(baseline_connection, "SELECT COUNT(*) AS n FROM var_dr_demand_increase")).n
     @test n_dr == 0
+    costs = baseline.expressions[:demand_response_shifting_cost_per_scenario].expressions[:cost]
+    @test iszero(only(costs))
+    @test iszero(baseline.model[:demand_response_shifting_cost])
     @test baseline.objective_value !== nothing
 end
 

@@ -89,7 +89,7 @@ function add_objective!(connection, model, variables, expressions, model_paramet
         lambda,
         :shut_down,
     )
-    _add_demand_response_shifting_cost!(connection, model, variables, objective_expr, lambda)
+    _add_demand_response_shifting_cost!(connection, model, expressions, objective_expr, lambda)
     _add_conditional_value_at_risk_term!(
         connection,
         model,
@@ -243,6 +243,7 @@ function prepare_objective_tables!(connection, model_parameters)
             asset_milestone.units_on_cost,
             asset_milestone.start_up_cost,
             asset_milestone.shut_down_cost,
+            asset_milestone.dr_shifting_cost,
             -- computed
             1 / (1 + $(model_parameters.social_rate))^(asset_milestone.milestone_year - $(model_parameters.discount_year)) AS investment_year_discount,
             $(_investment_discount_sql(
