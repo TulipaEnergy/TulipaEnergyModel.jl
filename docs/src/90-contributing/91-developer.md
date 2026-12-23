@@ -784,7 +784,31 @@ To investigate type instability issues in the code, we can use `@code_warntype`,
 
 If you have a single function that you can directly call, `@code_warntype` might be enough to investigate possible type instability issues.
 Most times, though, the function will be deeply nested, so using JET or Cthulhu will be necessary to actually see what is going on.
-See the `benchmark/profiling/type-stability.jl` script for an example of setting up the lower or higher level API and calling some of these functions.
+See `benchmark/profiling/type-stability.jl` for a focused profile-coefficient and
+model-construction investigation.
+
+For a focused ramping investigation, run the script in the benchmark environment:
+
+```bash
+julia --project=benchmark benchmark/profiling/type-stability.jl UC-ramping Norse
+julia --project=benchmark benchmark/profiling/type-stability.jl EU
+```
+
+The script inspects profile-coefficient inference and measures warmed full-model
+construction with fresh state for every sample. It also reports the ramping stage's
+time and allocations separately. Compare the same inputs and settings before and
+after a change; do not include compilation, input preparation, or solving in a
+model-build speedup claim. Check the reported ramping row counts: EU can serve as a
+large full-model regression benchmark even when it has no active ramping rows.
+
+Ramping coefficients are kept in concrete vectors by family: numeric UC
+coefficients and affine available-capacity expressions in the ordinary model.
+Rolling-horizon vectors use narrow numeric/affine or affine/quadratic unions:
+parameter profiles introduce expressions, but missing-profile defaults stay
+numeric to avoid creating unnecessary quadratic expressions. Keep these
+polynomial degrees intact when improving inference. Shared constraint-expression storage remains
+heterogeneous; normalize linear inputs and retain concrete derived expressions
+locally rather than narrowing the shared storage to affine expressions.
 
 Check [Modern Julia Workflow's type stability section](https://modernjuliaworkflows.org/optimizing/#type_stability) for more details.
 
