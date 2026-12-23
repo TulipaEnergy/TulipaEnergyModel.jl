@@ -61,49 +61,87 @@ function add_ramping_constraints!(
 
     ## Expressions used by the ramping and unit commitment constraints
     # - Expression to have the product of the profile and the capacity paramters
-    profile_times_capacity = Dict{Symbol,Vector}(
-        table_name => begin
-            indices = indices_dict[table_name]
-            [
-                _profile_aggregate(
-                    profiles.rep_period,
-                    (row.profile_name, row.milestone_year, row.rep_period),
-                    row.time_block_start:row.time_block_end,
-                    Statistics.mean,
-                    1.0,
-                ) * row.capacity for row in indices
-            ]
-        end for table_name in (
+    # Missing rolling profiles remain numeric, avoiding unnecessary quadratic expressions.
+    coefficient_type = rolling_horizon ? Union{Float64,JuMP.AffExpr} : Float64
+    profile_times_capacity = Dict{Symbol,Vector{coefficient_type}}(
+        table_name => _ramping_profile_times_capacity(
+            indices_dict[table_name],
+            profiles,
+            coefficient_type,
+        ) for table_name in (
             :min_output_flow_with_unit_commitment,
             :max_ramp_with_unit_commitment,
             :max_output_flow_with_unit_commitment,
         )
     )
 
-    profile_times_capacity[:max_ramp_without_unit_commitment_aggregated_vintage_method] = [
-        _profile_aggregate(
-            profiles.rep_period,
-            (row.profile_name, row.milestone_year, row.rep_period),
-            row.time_block_start:row.time_block_end,
-            Statistics.mean,
-            1.0,
-        ) *
-        row.capacity *
-        expr_avail_aggregated_vintage_method[row.avail_id] for
-        row in indices_dict[:max_ramp_without_unit_commitment_aggregated_vintage_method]
-    ]
-    profile_times_capacity[:max_ramp_without_unit_commitment_compact_vintage_method] = [
-        row.capacity * sum(
+    capacity_expression_type = rolling_horizon ? Union{JuMP.AffExpr,JuMP.QuadExpr} : JuMP.AffExpr
+    available_profile_times_capacity = Dict{Symbol,Vector{capacity_expression_type}}()
+    available_profile_times_capacity[:max_ramp_without_unit_commitment_aggregated_vintage_method] =
+        [
             _profile_aggregate(
                 profiles.rep_period,
-                (profile_name, row.milestone_year, row.rep_period),
-                row.time_block_start:row.time_block_end,
+                (
+                    row.profile_name::Union{Missing,String},
+                    Int32(row.milestone_year),
+                    Int32(row.rep_period),
+                ),
+                Int(row.time_block_start):Int(row.time_block_end),
+                Statistics.mean,
+                1.0,
+            ) *
+            row.capacity::Float64 *
+            expr_avail_aggregated_vintage_method[row.avail_id] for
+            row in indices_dict[:max_ramp_without_unit_commitment_aggregated_vintage_method]
+        ]
+    available_profile_times_capacity[:max_ramp_without_unit_commitment_compact_vintage_method] = [
+        row.capacity::Float64 * sum(
+            _profile_aggregate(
+                profiles.rep_period,
+                (
+                    profile_name::Union{Missing,String},
+                    Int32(row.milestone_year),
+                    Int32(row.rep_period),
+                ),
+                Int(row.time_block_start):Int(row.time_block_end),
                 Statistics.mean,
                 1.0,
             ) * expr_avail_compact_method[avail_id] for
             (profile_name, avail_id) in zip(row.avail_profile_name, row.avail_indices)
         ) for row in indices_dict[:max_ramp_without_unit_commitment_compact_vintage_method]
     ]
+
+    _add_ramping_constraints!(
+        connection,
+        model,
+        variables,
+        expressions,
+        constraints,
+        indices_dict,
+        profile_times_capacity,
+        available_profile_times_capacity;
+        rolling_horizon,
+    )
+    return nothing
+end
+
+function _add_ramping_constraints!(
+    connection,
+    model,
+    variables,
+    expressions,
+    constraints,
+    indices_dict,
+    profile_times_capacity::Dict{Symbol,Vector{T}},
+    available_profile_times_capacity;
+    rolling_horizon,
+) where {T}
+    expr_avail_aggregated_vintage_method =
+        expressions[:available_asset_units_aggregated_vintage_method].expressions[:assets]
+    expr_avail_compact_method =
+        expressions[:available_asset_units_compact_vintage_method].expressions[:assets]
+    flow_expression_type = T == Float64 ? JuMP.AffExpr : Union{JuMP.AffExpr,JuMP.QuadExpr}
+    flow_above_min_operating_point_dict = Dict{Symbol,Vector{flow_expression_type}}()
 
     # - Flow that is above the minimum operating point of the asset
     for table_name in (
@@ -113,17 +151,19 @@ function add_ramping_constraints!(
     )
         cons = constraints[table_name]
         indices = indices_dict[table_name]
+        capacity = profile_times_capacity[table_name]
+        outgoing = JuMP.AffExpr[expr for expr in cons.expressions[:outgoing]]
+        units_on = JuMP.AffExpr[expr for expr in cons.expressions[:units_on]]
+        flow_above_min_operating_point_dict[table_name] = [
+            @expression(
+                model,
+                outgoing_flow - capacity[row.id::Int] * row.min_operating_point::Float64 * units_on
+            ) for (row, outgoing_flow, units_on) in zip(indices, outgoing, units_on)
+        ]
         attach_expression!(
             cons,
             :flow_above_min_operating_point,
-            [
-                @expression(
-                    model,
-                    outgoing_flow -
-                    profile_times_capacity[table_name][row.id] * row.min_operating_point * units_on
-                ) for (row, outgoing_flow, units_on) in
-                zip(indices, cons.expressions[:outgoing], cons.expressions[:units_on])
-            ],
+            flow_above_min_operating_point_dict[table_name],
         )
     end
 
@@ -135,8 +175,6 @@ function add_ramping_constraints!(
 
         indices = _append_available_units_data_compact_method(connection, table_name)
 
-        expr_avail_compact_method =
-            expressions[:available_asset_units_compact_vintage_method].expressions[:assets]
         attach_constraint!(
             model,
             cons,
@@ -158,8 +196,6 @@ function add_ramping_constraints!(
 
         indices = _append_available_units_data_aggregated_vintage_method(connection, table_name)
 
-        expr_avail_aggregated_vintage_method =
-            expressions[:available_asset_units_aggregated_vintage_method].expressions[:assets]
         attach_constraint!(
             model,
             cons,
@@ -188,7 +224,7 @@ function add_ramping_constraints!(
                     flow_above_min_operating_point ≥ 0,
                     base_name = "min_output_flow_with_unit_commitment[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                 ) for (row, flow_above_min_operating_point) in
-                zip(indices, cons.expressions[:flow_above_min_operating_point])
+                zip(indices, flow_above_min_operating_point_dict[table_name])
             ],
         )
     end
@@ -196,6 +232,8 @@ function add_ramping_constraints!(
     # - Maximum output flow above the minimum operating point
     let table_name = :max_output_flow_with_unit_commitment, cons = constraints[table_name]
         indices = indices_dict[table_name]
+        capacity = profile_times_capacity[table_name]
+        units_on = JuMP.AffExpr[expr for expr in cons.expressions[:units_on]]
         attach_constraint!(
             model,
             cons,
@@ -204,27 +242,23 @@ function add_ramping_constraints!(
                 @constraint(
                     model,
                     flow_above_min_operating_point ≤
-                    (1 - row.min_operating_point) *
-                    profile_times_capacity[table_name][row.id] *
-                    units_on,
+                    (1 - row.min_operating_point::Float64) * capacity[row.id::Int] * units_on,
                     base_name = "max_output_flow_with_unit_commitment[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
-                ) for (row, flow_above_min_operating_point, units_on) in zip(
-                    indices,
-                    cons.expressions[:flow_above_min_operating_point],
-                    cons.expressions[:units_on],
-                )
+                ) for (row, flow_above_min_operating_point, units_on) in
+                zip(indices, flow_above_min_operating_point_dict[table_name], units_on)
             ],
         )
     end
 
     let table_name = :max_ramp_with_unit_commitment, cons = constraints[table_name]
         indices = indices_dict[table_name]
+        capacity = profile_times_capacity[table_name]
         ## Ramping Constraints with unit commitment
         # Note: In the first time block, the previous time block is the last one of the
         # representative period (cyclic condition) if `initial_units_on` is not defined.
         # Otherwise, the previous units on and flow are given by the initial state.
-        units_on = cons.expressions[:units_on]
-        flow_above_min_operating_point = cons.expressions[:flow_above_min_operating_point]
+        units_on = JuMP.AffExpr[expr for expr in cons.expressions[:units_on]]
+        flow_above_min_operating_point = flow_above_min_operating_point_dict[table_name]
         param_initial_units_on =
             _rolling_horizon_param_container(variables, :param_initial_units_on, rolling_horizon)
         param_initial_flow = _rolling_horizon_param_container(
@@ -241,7 +275,7 @@ function add_ramping_constraints!(
             attach_expression!(
                 cons,
                 :profile_times_capacity,
-                JuMP.AffExpr[capacity for capacity in profile_times_capacity[table_name]],
+                JuMP.AffExpr[value for value in capacity],
             )
         end
 
@@ -255,12 +289,12 @@ function add_ramping_constraints!(
                     previous_id = _previous_ramping_id(row)
                     @constraint(
                         model,
-                        flow_above_min_operating_point[row.id] -
+                        flow_above_min_operating_point[row.id::Int] -
                         flow_above_min_operating_point[previous_id] ≤
-                        row.max_ramp_up *
+                        row.max_ramp_up::Float64 *
                         min_outgoing_flow_duration *
-                        profile_times_capacity[table_name][row.id] *
-                        units_on[row.id],
+                        capacity[row.id::Int] *
+                        units_on[row.id::Int],
                         base_name = "max_ramp_up_with_unit_commitment[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 elseif ismissing(row.initial_output_flow)
@@ -268,16 +302,16 @@ function add_ramping_constraints!(
                 else
                     @constraint(
                         model,
-                        flow_above_min_operating_point[row.id] -
+                        flow_above_min_operating_point[row.id::Int] -
                         _initial_flow_above_min_operating_point(
                             row,
                             param_initial_flow,
                             rolling_horizon,
                         ) ≤
-                        row.max_ramp_up *
+                        row.max_ramp_up::Float64 *
                         min_outgoing_flow_duration *
-                        profile_times_capacity[table_name][row.id] *
-                        units_on[row.id],
+                        capacity[row.id::Int] *
+                        units_on[row.id::Int],
                         base_name = "max_ramp_up_with_unit_commitment[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 end for (row, min_outgoing_flow_duration) in
@@ -295,11 +329,11 @@ function add_ramping_constraints!(
                     previous_id = _previous_ramping_id(row)
                     @constraint(
                         model,
-                        flow_above_min_operating_point[row.id] -
+                        flow_above_min_operating_point[row.id::Int] -
                         flow_above_min_operating_point[previous_id] ≥
-                        -row.max_ramp_down *
+                        -row.max_ramp_down::Float64 *
                         min_outgoing_flow_duration *
-                        profile_times_capacity[table_name][row.id] *
+                        capacity[row.id::Int] *
                         units_on[previous_id],
                         base_name = "max_ramp_down_with_unit_commitment[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
@@ -308,15 +342,15 @@ function add_ramping_constraints!(
                 else
                     @constraint(
                         model,
-                        flow_above_min_operating_point[row.id] -
+                        flow_above_min_operating_point[row.id::Int] -
                         _initial_flow_above_min_operating_point(
                             row,
                             param_initial_flow,
                             rolling_horizon,
                         ) ≥
-                        -row.max_ramp_down *
+                        -row.max_ramp_down::Float64 *
                         min_outgoing_flow_duration *
-                        profile_times_capacity[table_name][row.id] *
+                        capacity[row.id::Int] *
                         _unit_commitment_initial_value(
                             row.initial_units_on,
                             param_initial_units_on,
@@ -337,27 +371,28 @@ function add_ramping_constraints!(
             [
                 begin
                     ramp_up = min(
-                        row.max_ramp_up * min_outgoing_flow_duration,
-                        1 - row.min_operating_point,
+                        row.max_ramp_up::Float64 * min_outgoing_flow_duration,
+                        1 - row.min_operating_point::Float64,
                     )
                     if row.time_block_start > 1 || ismissing(row.initial_units_on)
                         previous_id = _previous_ramping_id(row)
                         @constraint(
                             model,
-                            flow_above_min_operating_point[row.id] ≤
-                            profile_times_capacity[table_name][row.id] * (
-                                ramp_up * units_on[row.id] +
-                                (1 - row.min_operating_point - ramp_up) * units_on[previous_id]
+                            flow_above_min_operating_point[row.id::Int] ≤
+                            capacity[row.id::Int] * (
+                                ramp_up * units_on[row.id::Int] +
+                                (1 - row.min_operating_point::Float64 - ramp_up) *
+                                units_on[previous_id]
                             ),
                             base_name = "max_output_flow_during_start_up[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                         )
                     else
                         @constraint(
                             model,
-                            flow_above_min_operating_point[row.id] ≤
-                            profile_times_capacity[table_name][row.id] * (
-                                ramp_up * units_on[row.id] +
-                                (1 - row.min_operating_point - ramp_up) *
+                            flow_above_min_operating_point[row.id::Int] ≤
+                            capacity[row.id::Int] * (
+                                ramp_up * units_on[row.id::Int] +
+                                (1 - row.min_operating_point::Float64 - ramp_up) *
                                 _unit_commitment_initial_value(
                                     row.initial_units_on,
                                     param_initial_units_on,
@@ -380,17 +415,18 @@ function add_ramping_constraints!(
             [
                 begin
                     ramp_down = min(
-                        row.max_ramp_down * min_outgoing_flow_duration,
-                        1 - row.min_operating_point,
+                        row.max_ramp_down::Float64 * min_outgoing_flow_duration,
+                        1 - row.min_operating_point::Float64,
                     )
                     if row.time_block_start > 1 || ismissing(row.initial_units_on)
                         previous_id = _previous_ramping_id(row)
                         @constraint(
                             model,
                             flow_above_min_operating_point[previous_id] ≤
-                            profile_times_capacity[table_name][previous_id] * (
+                            capacity[previous_id] * (
                                 ramp_down * units_on[previous_id] +
-                                (1 - row.min_operating_point - ramp_down) * units_on[row.id]
+                                (1 - row.min_operating_point::Float64 - ramp_down) *
+                                units_on[row.id::Int]
                             ),
                             base_name = "max_output_flow_during_shut_down[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                         )
@@ -401,7 +437,7 @@ function add_ramping_constraints!(
                         initial_capacity = if rolling_horizon
                             param_initial_capacity[row.param_initial_profile_times_capacity_id::Int]
                         else
-                            row.capacity
+                            row.capacity::Float64
                         end
                         @constraint(
                             model,
@@ -416,7 +452,9 @@ function add_ramping_constraints!(
                                     param_initial_units_on,
                                     row.param_initial_units_on_id,
                                     rolling_horizon,
-                                ) + (1 - row.min_operating_point - ramp_down) * units_on[row.id]
+                                ) +
+                                (1 - row.min_operating_point::Float64 - ramp_down) *
+                                units_on[row.id::Int]
                             ),
                             base_name = "max_output_flow_during_shut_down[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                         )
@@ -432,7 +470,8 @@ function add_ramping_constraints!(
     )
         cons = constraints[table_name]
         indices = indices_dict[table_name]
-        outgoing = cons.expressions[:outgoing]
+        capacity = available_profile_times_capacity[table_name]
+        outgoing = JuMP.AffExpr[expr for expr in cons.expressions[:outgoing]]
         suffix = replace(string(table_name), "max_ramp_without_unit_commitment" => "")
         max_ramp_up_name = Symbol("max_ramp_up_without_unit_commitment$suffix")
         max_ramp_down_name = Symbol("max_ramp_down_without_unit_commitment$suffix")
@@ -447,10 +486,10 @@ function add_ramping_constraints!(
                 else
                     @constraint(
                         model,
-                        outgoing[row.id] - outgoing[row.previous_id::Int] ≤
-                        row.max_ramp_up *
+                        outgoing[row.id::Int] - outgoing[row.previous_id::Int] ≤
+                        row.max_ramp_up::Float64 *
                         min_outgoing_flow_duration *
-                        profile_times_capacity[table_name][row.id],
+                        capacity[row.id::Int],
                         base_name = "max_ramp_up_without_unit_commitment[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 end for (row, min_outgoing_flow_duration) in
@@ -468,10 +507,10 @@ function add_ramping_constraints!(
                 else
                     @constraint(
                         model,
-                        outgoing[row.id] - outgoing[row.previous_id::Int] ≥
-                        -row.max_ramp_down *
+                        outgoing[row.id::Int] - outgoing[row.previous_id::Int] ≥
+                        -row.max_ramp_down::Float64 *
                         min_outgoing_flow_duration *
-                        profile_times_capacity[table_name][row.id],
+                        capacity[row.id::Int],
                         base_name = "max_ramp_down_without_unit_commitment[$(row.asset),$(row.milestone_year),$(row.rep_period),$(row.time_block_start):$(row.time_block_end)]"
                     )
                 end for (row, min_outgoing_flow_duration) in
@@ -479,6 +518,26 @@ function add_ramping_constraints!(
             ],
         )
     end
+    return nothing
+end
+
+function _ramping_profile_times_capacity(indices, profiles, ::Type{T}) where {T}
+    return convert(
+        Vector{T},
+        [
+            _profile_aggregate(
+                profiles.rep_period,
+                (
+                    row.profile_name::Union{Missing,String},
+                    Int32(row.milestone_year),
+                    Int32(row.rep_period),
+                ),
+                Int(row.time_block_start):Int(row.time_block_end),
+                Statistics.mean,
+                1.0,
+            ) * row.capacity::Float64 for row in indices
+        ],
+    )
 end
 
 function _append_ramping_data_to_indices(connection, table_name, allow_consumers)
