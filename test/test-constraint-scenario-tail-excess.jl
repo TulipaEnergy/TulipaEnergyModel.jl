@@ -14,6 +14,7 @@
         fixed_cost::Float64 = 1.7
         investment_cost::Float64 = 13.0
         operational_cost::Float64 = 0.19
+        dr_shifting_cost::Float64 = 0.7
         availability_profiles::Dict{Tuple{Int,Int},Vector{Float64}} =
             Dict((2030, 1) => [0.8, 0.5, 1.0], (2030, 2) => [0.3, 0.1, 0.4])
         num_timesteps::Int = 1
@@ -35,8 +36,14 @@
     function create_scenario_tail_excess_test_problem(config::ConsScenarioTailExcessConfig)
         tulipa = TB.TulipaData()
 
-        # Add basic producer and consumer to connect the storage
-        TB.add_asset!(tulipa, "consumer", :consumer)
+        TB.add_asset!(
+            tulipa,
+            "consumer",
+            :consumer;
+            demand_response_method = "simple",
+            dr_max_shift_fraction = 0.2,
+            dr_shifting_cost = config.dr_shifting_cost,
+        )
 
         # Add and configure the producer asset
         TB.add_asset!(
@@ -125,7 +132,7 @@ end
 
 @testitem "Test scenario tail excess constraints using workflow TB->TC->TEM" setup =
     [CommonSetup, ConsScenarioTailExcessSetup] tags = [:unit, :fast, :constraint] begin
-    asset = ConsScenarioTailExcessConfig()
+    asset = ConsScenarioTailExcessConfig(; lambda = 1.0)
     connection, energy_problem, num_scenarios = create_scenario_tail_excess_test_problem(asset)
     num_rep_periods = asset.num_rps
 
@@ -137,10 +144,11 @@ end
 
     # Extract the variables
     flow = variables[:flow].container
+    demand_increase = variables[:dr_demand_increase].container
     tail_excess_vars = variables[:tail_excess_slack_xi].container
     value_at_risk_threshold_mu = only(variables[:value_at_risk_threshold_mu].container)
 
-    # Create expected flows operational cost per scenario
+    # Create expected flow and demand response costs per scenario.
     weight_lookup = create_weight_lookup(connection)
     operational_cost_per_scenario = Dict{Int64,JuMP.AffExpr}()
     for scenario in 1:num_scenarios
@@ -151,6 +159,11 @@ end
                 operational_cost_per_scenario[scenario],
                 asset.operational_cost * weight,
                 flow[rp],
+            )
+            JuMP.add_to_expression!(
+                operational_cost_per_scenario[scenario],
+                asset.dr_shifting_cost * weight,
+                demand_increase[rp],
             )
         end
     end
