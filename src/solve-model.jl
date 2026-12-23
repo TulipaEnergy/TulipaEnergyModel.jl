@@ -59,9 +59,14 @@ Saves the primal and dual variables values, in the following way:
 
 - For each variable in `variables`, get the solution value and save it in a
 column named `solution` in the corresponding dataset.
+- For each constraint in `constraints`, get the primal solution value of each
+attached constraint listed in `constraint.constraint_names` and save it in a
+column named `solution_<name>` in the corresponding dataset, where `<name>`
+is the name of the attached constraint.
 - For each constraint in `constraints`, get the dual of each attached
 constraint listed in `constraint.constraint_names` and save it to the dictionary
-`constraint.duals` with the key given by the name.
+`constraint.duals` with the key given by the name, and in a column named
+`dual_<name>` in the corresponding dataset.
 
 Notice that the duals are only computed if `compute_duals` is true.
 """
@@ -119,6 +124,50 @@ function save_solution!(connection, model, variables, constraints; compute_duals
          FROM t_obj_breakdown_solution AS sol
          WHERE obj_breakdown.name = sol.name",
     )
+
+    # Get constraint primal values and save to corresponding table.
+    # This is done before computing duals, since that might fix the discrete
+    # variables and re-optimize the model.
+    for (name, cons) in constraints
+        if cons.num_rows == 0
+            continue
+        elseif length(cons.constraint_names) == 0
+            @warn "Constraint $name has no attached constraints!"
+            continue
+        end
+
+        set_query_args = String[]
+        values = Dict{Symbol,Vector{Float64}}()
+
+        # Save primal values for each constraint attached to cons
+        for cons_name in cons.constraint_names
+            col_name = "solution_$cons_name"
+            values[cons_name] = JuMP.value.(model[cons_name])
+            push!(set_query_args, "$col_name = cons.$cons_name")
+
+            DuckDB.execute(
+                connection,
+                "ALTER TABLE $(cons.table_name) ADD COLUMN IF NOT EXISTS $col_name FLOAT8",
+            )
+        end
+
+        tmp_table = ((id = i, (k => v[i] for (k, v) in values)...) for i in 1:cons.num_rows)
+
+        values_table_name = "t_values_$name"
+
+        DuckDB.register_table(connection, tmp_table, values_table_name)
+
+        set_query = join(set_query_args, ", ")
+
+        DuckDB.execute(
+            connection,
+            "UPDATE $(cons.table_name)
+            SET $set_query
+            FROM $values_table_name AS cons
+            WHERE $(cons.table_name).id = cons.id
+            ",
+        )
+    end
 
     if compute_duals
         # Compute the dual variables

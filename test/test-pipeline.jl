@@ -10,6 +10,81 @@
     TulipaEnergyModel.export_solution_to_csv_files(mktempdir(), energy_problem)
 end
 
+@testitem "Constraint primal values are saved in constraint tables" setup = [CommonSetup] tags =
+    [:integration, :pipeline, :fast] begin
+    dir = joinpath(INPUT_FOLDER, "Tiny")
+    connection = DBInterface.connect(DuckDB.DB)
+    _read_csv_folder(connection, dir)
+    energy_problem = TulipaEnergyModel.EnergyProblem(connection)
+    TulipaEnergyModel.create_model!(energy_problem)
+    TulipaEnergyModel.solve_model!(energy_problem)
+
+    # A constraint without attached constraints is skipped with a warning,
+    # and an empty constraint is skipped silently
+    DuckDB.execute(connection, "CREATE TABLE cons_no_attached (id INTEGER)")
+    DuckDB.execute(connection, "INSERT INTO cons_no_attached VALUES (1)")
+    energy_problem.constraints[:no_attached] =
+        TulipaEnergyModel.TulipaConstraint(connection, "cons_no_attached")
+    DuckDB.execute(connection, "CREATE TABLE cons_empty (id INTEGER)")
+    energy_problem.constraints[:empty] =
+        TulipaEnergyModel.TulipaConstraint(connection, "cons_empty")
+
+    # Primal values are saved even when duals are not computed
+    @test_logs (:warn, "Constraint no_attached has no attached constraints!") match_mode = :any TulipaEnergyModel.save_solution!(
+        energy_problem;
+        compute_duals = false,
+    )
+
+    # The consumer balance table has a primal value column
+    columns = [
+        row.column_name for row in DuckDB.query(
+            connection,
+            "SELECT column_name FROM duckdb_columns() WHERE table_name = 'cons_balance_consumer'",
+        )
+    ]
+    @test "solution_balance_consumer" in columns
+    @test !("dual_balance_consumer" in columns)
+
+    saved_values = [
+        row.solution_balance_consumer for row in DuckDB.query(
+            connection,
+            "SELECT solution_balance_consumer FROM cons_balance_consumer ORDER BY id",
+        )
+    ]
+    @test !any(ismissing.(saved_values))
+    @test !any(isnan.(saved_values))
+
+    # The saved values match the primal values of the JuMP constraints
+    expected_values = JuMP.value.(energy_problem.model[:balance_consumer])
+    @test saved_values ≈ expected_values
+
+    # The consumer balance is an equality constraint in this case study, and
+    # JuMP moves the demand term to the right-hand side, so the primal value
+    # is the demand met in each time block, which is positive here
+    @test all(saved_values .> 0)
+
+    # Computing duals must preserve the saved primal values
+    @test_logs (:warn, "Constraint no_attached has no attached constraints!") match_mode = :any TulipaEnergyModel.save_solution!(
+        energy_problem;
+        compute_duals = true,
+    )
+    columns = [
+        row.column_name for row in DuckDB.query(
+            connection,
+            "SELECT column_name FROM duckdb_columns() WHERE table_name = 'cons_balance_consumer'",
+        )
+    ]
+    @test "dual_balance_consumer" in columns
+
+    saved_values_after_duals = [
+        row.solution_balance_consumer for row in DuckDB.query(
+            connection,
+            "SELECT solution_balance_consumer FROM cons_balance_consumer ORDER BY id",
+        )
+    ]
+    @test saved_values_after_duals ≈ expected_values
+end
+
 @testsnippet PipelineSetup begin
     function run_full_pipeline_test(input_name)
         # Data loading
