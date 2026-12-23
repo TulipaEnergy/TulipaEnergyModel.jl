@@ -1,91 +1,59 @@
-using Cthulhu: Cthulhu
-using DuckDB: DuckDB, DBInterface
-using JET: JET
+using BenchmarkTools: @benchmark
+using InteractiveUtils: code_warntype
+using Statistics: median
 using TulipaEnergyModel: TulipaEnergyModel as TEM
-using TulipaIO: TulipaIO as TIO
 
-include("../tulipa-data.jl")
+include("../benchmarks.jl")
 
-function common_setup(; kwargs...)
-    connection, tulipa_data = create_synthetic_problem(; kwargs...)
-    TEM.populate_with_defaults!(connection)
-    return connection, tulipa_data
-end
-
-function setup_lower_level_pipeline(; kwargs...)
-    connection, tulipa_data = common_setup(; kwargs...)
-
-    # Internal data and structures pre-model
-    #= Comment out before relevant function
-    TEM.create_internal_tables!(connection)
-    variables = TEM.compute_variables_indices(connection)
-    constraints = TEM.compute_constraints_indices(connection)
-    profiles = TEM.prepare_profiles_structure(connection)
-
-    # Create model
-    model, expressions = TEM.create_model(
-        connection,
-        variables,
-        constraints,
-        profiles,
+function benchmark_ramping_build(input_folder; samples = 5)
+    problem = create_model_setup(input_folder)
+    TEM.create_model!(problem; show_log = :none)
+    println("Variables: ", TEM.JuMP.num_variables(problem.model))
+    println(
+        "Constraints: ",
+        TEM.JuMP.num_constraints(problem.model; count_variable_in_set_constraints = true),
     )
+    for name in (
+        :max_ramp_with_unit_commitment,
+        :max_ramp_without_unit_commitment_aggregated_vintage_method,
+        :max_ramp_without_unit_commitment_compact_vintage_method,
+    )
+        println(name, ": ", problem.constraints[name].num_rows, " rows")
+    end
+    code_warntype(
+        TEM._ramping_profile_times_capacity,
+        Tuple{TEM.DuckDB.QueryResult,TEM.ProfileLookup,Type{Float64}},
+    )
+    problem = nothing
+    GC.gc()
 
-    # Solve model
-    TEM.solve_model(model)
-    TEM.save_solution!(connection, model, variables, constraints)
-    output_dir = mktempdir()
-    TEM.export_solution_to_csv_files(output_dir, connection)
-    =#
-
-    return connection
-    # return connection, model_parameters, variables, constraints, profiles
-end
-
-function relevant_lower_level_pipeline(connection)
-    # function relevant_lower_level_pipeline(
-    #     connection,
-    #     model_parameters,
-    #     variables,
-    #     constraints,
-    #     profiles,
-    # )
-    # Write relevant function
-    TEM.create_internal_tables!(connection)
-
+    ramp_times = Float64[]
+    ramp_bytes = Int[]
+    timer_outputs = parentmodule(TEM.TimerOutput)
+    function build_and_record!(problem)
+        TEM.reset_timer!(TEM.to)
+        TEM.create_model!(problem; show_log = :none)
+        ramp_timer = TEM.to["create_model"]["add_ramping_constraints!"]
+        push!(ramp_times, timer_outputs.time(ramp_timer) / 1e6)
+        push!(ramp_bytes, timer_outputs.allocated(ramp_timer))
+        return nothing
+    end
+    trial =
+        @benchmark $build_and_record!(problem) setup = (problem = create_model_setup($input_folder)) samples =
+            samples evals = 1 seconds = 86400
+    println("Full model construction: ", median(trial))
+    # BenchmarkTools records one warm-up evaluation before the measured samples.
+    println("Ramping median (ms): ", median(ramp_times[2:end]))
+    println("Ramping median (bytes): ", median(ramp_bytes[2:end]))
     return nothing
 end
 
-function setup_higher_level_pipeline(; kwargs...)
-    connection, tulipa_data = common_setup(; kwargs...)
-
-    energy_problem = TEM.EnergyProblem(connection)
-    #= Comment out before relevant function
-    TEM.create_model!(energy_problem)
-    TEM.solve_model!(energy_problem)
-    TEM.save_solution!(energy_problem)
-    TEM.export_solution_to_csv_files(mktempdir(), energy_problem)
-    =#
-
-    return connection, energy_problem
+for name in (isempty(ARGS) ? ["UC-ramping", "Norse"] : ARGS)
+    input_folder = if name == "EU"
+        joinpath(@__DIR__, "..", "EU")
+    else
+        joinpath(@__DIR__, "..", "..", "test", "inputs", name)
+    end
+    println("\nDataset: ", name)
+    benchmark_ramping_build(input_folder)
 end
-
-function relevant_higher_level_pipeline(connection, energy_problem)
-    # Write relevant function
-    TEM.create_model!(energy_problem)
-
-    return nothing
-end
-
-problem_kwargs = (num_days = 3, num_countries = 3)
-
-# Uncomment one of the two
-# Lower level API
-args = setup_lower_level_pipeline(; problem_kwargs...)
-relevant_lower_level_pipeline(args)
-# @code_warntype relevant_lower_level_pipeline(args)
-JET.@report_opt target_modules = (TEM,) relevant_lower_level_pipeline(args)
-# Cthulhu.@descend relevant_lower_level_pipeline(args)
-
-# Higher level API
-# connection, energy_problem=setup_higher_level_pipeline(;problem_kwargs...)
-# @code_warntype relevant_higher_level_pipeline(connection, energy_problem)
