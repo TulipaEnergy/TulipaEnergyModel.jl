@@ -135,6 +135,11 @@ function create_model(
     @timeit to "add_power_flow_variables!" add_power_flow_variables!(model, variables)
     _log_detailed(show_log, "[$(timestamp())] Adding storage variables")
     @timeit to "add_storage_variables!" add_storage_variables!(connection, model, variables)
+    @timeit to "add_demand_response_variables!" add_demand_response_variables!(
+        connection,
+        model,
+        variables,
+    )
     _log_detailed(show_log, "[$(timestamp())] Adding conditional value-at-risk variables")
     @timeit to "add_conditional_value_at_risk_variables!" add_conditional_value_at_risk_variables!(
         model,
@@ -235,6 +240,13 @@ function create_model(
         profiles,
     )
 
+    @timeit to "add_demand_response_constraints!" add_demand_response_constraints!(
+        connection,
+        model,
+        variables,
+        constraints,
+        profiles,
+    )
     _log_detailed(show_log, "[$(timestamp())] Adding storage constraints")
     @timeit to "add_storage_constraints!" add_storage_constraints!(
         connection,

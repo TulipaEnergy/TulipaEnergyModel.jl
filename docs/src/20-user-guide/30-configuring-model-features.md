@@ -640,6 +640,24 @@ In summary:
 Finally, if there are exclusive groups in the bids, i.e., at most 1 bid in the same exclusive group can be accepted, then you also need to modify the underlying JuMP model.
 We need to add a constraint like $\displaystyle \sum_{i: i \in G_k} u_i \leq 1$, where $u_i$ are the unit commitment variables (i.e., the bid-acceptance variables), and $G_k$ are the exclusive groups.
 
+## [Demand Response](@id demand-response-how-to)
+
+Consumer assets can shift their demand while preserving total consumption within fixed recovery windows. Use `simple` when per-block limits and window recovery are sufficient. Use `saturation` when cumulative net shifting must also be bounded at each block boundary. See the [scientific formulation](@ref demand-response-formulation) for details.
+
+To enable demand response on a consumer asset:
+
+- In the `asset` table, set `demand_response_method` to `"simple"` for simple DR or `"saturation"` to also limit cumulative shifting. The default, `"none"`, disables DR.
+- In the `asset_milestone` table, set the following parameters for the same asset and milestone year:
+  - `dr_max_shift_fraction`: the maximum instantaneous deviation as a fraction of the baseline demand, in the range $[0, 1]$. For example, `0.2` allows the demand to increase or decrease by up to 20% in any time block. The default is `0`, which disables shifting.
+    - `dr_window_blocks`: the size of each recovery window, expressed as a number of consecutive demand-response time blocks (not hours). The shifted energy must net to zero within each window. Windows are formed separately within each representative period and do not carry shifted energy across representative-period boundaries. If the number of blocks is not an exact multiple of this value, the final window contains only the remaining blocks; it is not merged into the preceding window, which would exceed the configured block count. The default is `1`.
+    - `dr_shifting_cost`: a cost per MWh of upward shifted demand, charged in either DR mode. Economically, it represents the cost of providing the shift-and-recovery service, although the objective applies it to upward deviations. The default is a small regularizer, `1e-6`; set an asset-specific value when known, or `0` to remove the regularizer.
+    - `dr_saturation_up_fraction` and `dr_saturation_down_fraction`: required only for `"saturation"`. They independently bound the positive and negative normalized cumulative net-shift state. Each must be no greater than half of `dr_max_shift_fraction`; recovery within the window makes larger values unreachable. An upward value of `0` forbids positive cumulative net shift, while a downward value of `0` forbids negative cumulative net shift. Setting both to `0` pins the state at zero at every block boundary.
+
+Demand response only applies to `consumer` assets; enabling it on any other asset type raises a data validation error. The deviations are defined at the same time resolution as the consumer balance constraint.
+
+!!! warning "Rolling horizon"
+    Demand response is not currently supported with rolling-horizon runs. `run_rolling_horizon` rejects input data if any asset has an enabled demand-response method.
+
 ## [Two-Stage Stochastic Optimization](@id stochastic-setup)
 
 Tulipa formulates energy system planning as a **two-stage stochastic optimization** problem:

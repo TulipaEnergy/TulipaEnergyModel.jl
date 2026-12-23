@@ -452,7 +452,7 @@ The objective function is formulated as a two-stage stochastic optimization prob
 \begin{aligned}
 \text{{minimize}} & \quad assets\_investment\_cost +assets\_fixed\_cost \\
                   & + flows\_investment\_cost + flows\_fixed\_cost \\
-                  & + (1 - p^{\lambda}) \cdot \bigg[\sum_{s \in \mathcal{S}} p^{\text{probability}}_{s} \cdot (flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s}) \bigg] \\
+                  & + (1 - p^{\lambda}) \cdot \bigg[\sum_{s \in \mathcal{S}} p^{\text{probability}}_{s} \cdot (flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s} + dr\_shifting\_cost_{s}) \bigg] \\
                         & + p^{\lambda} \cdot \text{CVaR}_{p^{\alpha}}
 \end{aligned}
 ```
@@ -481,9 +481,12 @@ flows\_operational\_cost_{s} &=
 & + \sum_{f \in F^{\text{out}}_{a,y} | a \in \mathcal{A}^{\text{compact efficiencies}}}  \sum_{v \in \mathcal{V}} (p^{\text{commodity price}}_{f, y} / p^{\text{producer efficiency}}_{f, v} + p^{\text{operational cost}}_{f, y}) \cdot v^{\text{vintage flow}}_{f,v,k_y,b_{k_y}} \bigg) \\
 unit\_on\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B_{k_y}}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{units on cost}}_{a,y} \cdot p^{\text{duration}}_{b_{k_y}} \cdot v^{\text{units on}}_{a,k_y,b_{k_y}} \\
 start\_up\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{start up cost}}_{a,y} \cdot v^{\text{start up}}_{a,k_y,b_{k_y}} \\
-shut\_down\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{shut down cost}}_{a,y} \cdot v^{\text{shut down}}_{a,k_y,b_{k_y}}
+shut\_down\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{uc 3var}}_y} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}^{\text{uc}}_{a,y,k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{shut down cost}}_{a,y} \cdot v^{\text{shut down}}_{a,k_y,b_{k_y}} \\
+dr\_shifting\_cost_{s} &= \sum_{y \in \mathcal{Y}} \sum_{a \in \mathcal{A}^{\text{dr}}} \sum_{k_y \in \mathcal{K}_y} \sum_{b_{k_y} \in \mathcal{B}_{k_y}} p_{y}^{\text{discounting factor operation cost}} \cdot p^{\text{rp weight}}_{s,k_y} \cdot p^{\text{dr shifting cost}}_{a,y} \cdot p^{\text{duration}}_{b_{k_y}} \cdot v^{\text{dr+}}_{a,k_y,b_{k_y}}
 \end{aligned}
 ```
+
+The cost per MWh of upward demand shifts $p^{\text{dr shifting cost}}_{a,y}$ is the same across scenarios. Total shifting costs vary with the representative-period weights $p^{\text{rp weight}}_{s,k_y}$. Multiplying upward demand deviations by the block duration (timestep resolution times the number of timesteps) gives the shifted energy in MWh.
 
 ## [Constraints](@id math-constraints)
 
@@ -841,6 +844,98 @@ The balance constraint sense depends on the method selected in the asset file's 
 \sum_{f \in \mathcal{F}^{\text{in}}_{a,y}} v^{\text{flow}}_{f,k_y,b_{k_y}} - \sum_{f \in \mathcal{F}^{\text{out}}_{a,y}} v^{\text{flow}}_{f,k_y,b_{k_y}} \left\{\begin{array}{l} = \\ \geq \end{array}\right\} p^{\text{demand profile}}_{a,k_y,b_{k_y}} \cdot p^{\text{peak demand}}_{a,y} \quad \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{c}}, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B_{k_y}}
 \end{aligned}
 ```
+
+#### [Demand Response (Shifting with Recovery)](@id demand-response-formulation)
+
+Consumer assets can optionally participate in demand response by setting the asset parameter [`demand_response_method`](@ref table-schemas) to `simple` (the default is `none`). This lets the consumer shift its demand across time while recovering the shifted energy within fixed recovery windows, so that total energy consumption over each window is preserved.
+
+Let $\mathcal{A}^{\text{dr}} \subseteq \mathcal{A}^{\text{c}}$ be the set of demand-response-enabled consumer assets. For each such asset we introduce two non-negative deviation variables per time block: the upward deviation $v^{\text{dr+}}_{a,k_y,b_{k_y}} \geq 0$ (extra demand) and the downward deviation $v^{\text{dr-}}_{a,k_y,b_{k_y}} \geq 0$ (reduced demand). The baseline demand is $p^{\text{demand}}_{a,k_y,b_{k_y}} = p^{\text{demand profile}}_{a,k_y,b_{k_y}} \cdot p^{\text{peak demand}}_{a,y}$.
+
+The consumer balance is modified to include the net deviation:
+
+```math
+\begin{aligned}
+\sum_{f \in \mathcal{F}^{\text{in}}_{a,y}} v^{\text{flow}}_{f,k_y,b_{k_y}} - \sum_{f \in \mathcal{F}^{\text{out}}_{a,y}} v^{\text{flow}}_{f,k_y,b_{k_y}} \left\{\begin{array}{l} = \\ \geq \end{array}\right\} p^{\text{demand}}_{a,k_y,b_{k_y}} + v^{\text{dr+}}_{a,k_y,b_{k_y}} - v^{\text{dr-}}_{a,k_y,b_{k_y}} \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{dr}}, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B_{k_y}}
+\end{aligned}
+```
+
+Each instantaneous deviation is capped to a fraction $p^{\text{dr max shift}}_{a,y} \in [0,1]$ (parameter [`dr_max_shift_fraction`](@ref table-schemas)) of the baseline demand:
+
+```math
+\begin{aligned}
+v^{\text{dr+}}_{a,k_y,b_{k_y}} \leq p^{\text{dr max shift}}_{a,y} \cdot p^{\text{demand}}_{a,k_y,b_{k_y}}, \qquad
+v^{\text{dr-}}_{a,k_y,b_{k_y}} \leq p^{\text{dr max shift}}_{a,y} \cdot p^{\text{demand}}_{a,k_y,b_{k_y}} \\ \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{dr}}, \forall k_y \in \mathcal{K}_y,\forall b_{k_y} \in \mathcal{B_{k_y}}
+\end{aligned}
+```
+
+The recovery windows partition the ordered time blocks of each representative period into consecutive, non-overlapping groups of $p^{\text{dr window blocks}}_{a,y}$ blocks (parameter [`dr_window_blocks`](@ref table-schemas)); when the number of blocks is not an exact multiple, the final window contains only the remaining blocks. It is not merged into the preceding window, because that would allow a window longer than the user-specified block count. Recovery is enforced separately within each representative period, with no carry-over between representative periods. Let $\mathcal{W}_{a,y,k_y}$ denote the set of windows and $w$ a window (a set of time blocks). Within each window, the net shifted energy must be zero:
+
+```math
+\begin{aligned}
+\sum_{b_{k_y} \in w} \left( v^{\text{dr+}}_{a,k_y,b_{k_y}} - v^{\text{dr-}}_{a,k_y,b_{k_y}} \right) \cdot p^{\text{duration}}_{b_{k_y}} = 0 \quad \forall y \in \mathcal{Y}, \forall a \in \mathcal{A}^{\text{dr}}, \forall k_y \in \mathcal{K}_y, \forall w \in \mathcal{W}_{a,y,k_y}
+\end{aligned}
+```
+
+An optional shifting cost $p^{\text{dr shifting cost}}_{a,y}$ (parameter [`dr_shifting_cost`](@ref table-schemas)) is charged per unit of upward shifted demand in the [objective function](@ref math-objective-function). Since the recovery equality balances the total upward and downward shifted volumes, this cost represents the economics of providing the shift-and-recovery service, even though its mathematical term is applied to upward deviations.
+
+For `demand_response_method = 'saturation'`, a normalized state tracks cumulative net shifting inside each recovery window. Let $V^0_{a,k_y,w}$ be the baseline demand volume in window $w$:
+
+```math
+V^0_{a,k_y,w} = \sum_{b_{k_y} \in w} p^{\text{demand}}_{a,k_y,b_{k_y}} \, p^{\text{duration}}_{b_{k_y}}
+```
+
+The state starts at zero at the beginning of each window and evolves as follows, where $b^{-}$ is the preceding block in the same window:
+
+```math
+s^{\text{dr}}_{a,k_y,b_{k_y}} = s^{\text{dr}}_{a,k_y,b^{-}} + \frac{\left(v^{\text{dr+}}_{a,k_y,b_{k_y}} - v^{\text{dr-}}_{a,k_y,b_{k_y}}\right) p^{\text{duration}}_{b_{k_y}}}{V^0_{a,k_y,w}},
+\qquad
+-p^{\text{dr saturation down}}_{a,y} \leq s^{\text{dr}}_{a,k_y,b_{k_y}} \leq p^{\text{dr saturation up}}_{a,y}
+```
+
+The parameters [`dr_saturation_up_fraction`](@ref table-schemas) and [`dr_saturation_down_fraction`](@ref table-schemas) independently bound the positive and negative normalized cumulative net-shift state. Both are required in saturation mode, and each must lie in $[0,\frac{1}{2}p^{\text{dr max shift}}_{a,y}]$. An upward cap of zero disallows a positive state; a downward cap of zero disallows a negative state. Setting both to zero pins the state at zero at every block boundary.
+
+The half-fraction ceiling follows from the per-block shift limit and the window recovery equality. At any boundary, let $V^-_{a,k_y,w,b}$ be the baseline energy in the blocks before the boundary, and $V^+_{a,k_y,w,b}$ the baseline energy in the remaining blocks. Their sum is the window baseline volume $V^0_{a,k_y,w}$. Since each block's net deviation is bounded by $p^{\text{dr max shift}}_{a,y}$ times its baseline energy, and all shifted energy must be recovered by the end of the window, the magnitude of the cumulative state satisfies:
+
+```math
+\left|s^{\text{dr}}_{a,k_y,b}\right| \leq p^{\text{dr max shift}}_{a,y} \frac{\min\left(V^-_{a,k_y,w,b},V^+_{a,k_y,w,b}\right)}{V^0_{a,k_y,w}} \leq \frac{1}{2}p^{\text{dr max shift}}_{a,y}
+```
+
+This applies separately to either direction and does not assume equal block lengths: $V^-$ and $V^+$ sum each block's baseline power times its duration. For example, with a flat baseline and a 14-hour window made of 5-hour and 9-hour blocks, the largest state magnitude at the boundary is $p^{\text{dr max shift}}_{a,y}\cdot 5/14$, which is less than the general half-fraction ceiling. Thus, a cap at or below half the per-block limit is not guaranteed to bind for every profile or partition; a smaller cap may still be redundant for a particular window.
+
+The existing window recovery equality returns the state to zero at the window end; no saturation state carries across windows or representative-period boundaries. If $V^0_{a,k_y,w}=0$, the per-block deviation bounds already force both DR deviations to zero, and the saturation state is fixed at zero.
+
+#### Time Representation and Recovery Windows
+
+Demand response operates inside representative periods. To interpret its time settings, distinguish the underlying model timesteps, the DR time blocks used by the consumer balance, and the recovery windows formed from those blocks.
+
+- `rep_periods_data.num_timesteps` is the number of ordered timestep positions in a representative period. `rep_periods_data.resolution` gives the physical duration of each timestep, such as 1 hour or 3 hours.
+- Asset and flow partitions determine how many consecutive timesteps each model variable represents. A block such as `1:3` is one variable representing timesteps 1 through 3; it is not three separate hourly variables.
+- DR increase and decrease variables use the resolution of the consumer balance. That balance is constructed at the highest resolution among its relevant incoming and outgoing flows, so DR follows the resulting consumer-balance blocks rather than using a separate timestep grid. Different flow partitions need not have identical boundaries.
+- `dr_window_blocks` groups a count of consecutive DR blocks into each recovery window. It does not specify hours or a number of raw timesteps. The physical duration of a window therefore depends on the timestep resolution and the sizes of its DR blocks.
+
+Within a DR block, the increase or decrease is a block-level power deviation. Its limit is the configured fraction of the block's baseline demand power, calculated from the demand profile averaged over that block. For recovery and saturation, the deviation is converted to shifted energy by multiplying by the block duration. The model uses the number of underlying timesteps for this weighting; the physical timestep duration is constant within a representative period and cancels in the recovery equality and in the normalized saturation state.
+
+The following examples use a 100 MW baseline and `dr_max_shift_fraction = 0.2`, so a DR block can increase or decrease demand by at most 20 MW. They illustrate how the same `dr_window_blocks` value can describe different elapsed times.
+
+| Time setup                                                   | DR blocks                            | `dr_window_blocks` | Windows                                   |
+| ------------------------------------------------------------ | ------------------------------------ | -----------------: | ----------------------------------------- |
+| 6 hourly timesteps, one per block                            | `1:1`, `2:2`, ..., `6:6`             |                  3 | `1:3` and `4:6` (3 hours each)            |
+| 4 timesteps of 3 hours each, one per block                   | `1:1`, `2:2`, `3:3`, `4:4`           |                  2 | `1:2` and `3:4` (6 hours each)            |
+| Hourly; flow partitions `1:2;3:6` and `1:3;4:6`              | `1:2`, `3:3`, `4:6`                  |                  2 | `1:2` + `3:3` (3 hours); `4:6` alone      |
+
+In the third example, if baseline demand is 100 MW throughout the first window, a 10 MW increase in block `1:2` shifts 20 MWh, while a 20 MW decrease in block `3:3` recovers 20 MWh. The unequal block durations matter: the recovery equation weights each block by its number of underlying timesteps. With saturation enabled, the first block moves the state by $20/300 \approx 0.067$, because the full 3-hour window contains 300 MWh of baseline demand. An upward saturation cap of 0.05 would therefore restrict that 10 MW increase, even though it satisfies the per-block 20% limit.
+
+Windows are built separately for each asset, milestone year, and representative period. For example, with five DR blocks per representative period and `dr_window_blocks = 2`, each representative period has windows covering blocks 1-2, 3-4, and 5. The final one-block window is not merged into the preceding window; because it must recover within itself, it cannot have a nonzero net shift. This is an important consequence when choosing a window size. A shift at the end of one representative period cannot be recovered in the next representative period, even if the periods are adjacent in a scenario's chronology.
+
+The same rule applies when there are multiple representative periods, stochastic scenarios, or milestone years:
+
+- Recovery never crosses representative-period boundaries. The model has no DR state that carries between representative periods or across years.
+- DR variables are indexed by asset, milestone year, representative period, and DR block, not by scenario. Representative periods shared by multiple scenarios therefore share the same DR decisions. Scenario-specific representative-period mappings can have separate decisions by representative period, but there is no separate scenario-indexed DR decision for a shared period.
+- DR parameters are specified per asset and milestone year. Each year's DR variables and recovery windows are formed separately.
+- Inter-period/timeframe partitions do not define DR windows. DR windows are formed only from the ordered within-representative-period blocks.
+- Demand response is not supported in rolling-horizon runs; the rolling-horizon entry point rejects input with any enabled DR method.
+
+The implementation includes safeguards for these rules: the DR variables are created from the consumer-balance time grid; recovery and saturation constraints check that the corresponding increase/decrease indices exist; duration weights are used for energy balance; windows are grouped independently by asset, year, and representative period; and input validation checks the DR parameter ranges and saturation requirements. Tests cover multi-timestep blocks, unequal block lengths, final partial windows, multiple representative periods, zero baseline demand, and rolling-horizon rejection. These checks cover the supported cases described here, but `dr_window_blocks` remains a block-count setting: it cannot request a fixed number of hours when block durations differ.
 
 ### Constraints for Energy Storage Assets
 
@@ -1230,7 +1325,7 @@ where the total operational cost per scenario $s$ is:
 
 ```math
 \begin{aligned}
-total\_operational\_cost_{s} = & \; flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s}
+total\_operational\_cost_{s} = & \; flows\_operational\_cost_{s} + unit\_on\_cost_{s} + start\_up\_cost_{s} + shut\_down\_cost_{s} + dr\_shifting\_cost_{s}
 \end{aligned}
 ```
 

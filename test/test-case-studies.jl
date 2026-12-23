@@ -54,6 +54,12 @@ end
     _read_csv_folder(connection, dir)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
     @test energy_problem.objective_value ≈ 4498.400658 atol = 1e-5
+    @test only(
+        DuckDB.query(
+            connection,
+            "SELECT COUNT(*) AS n FROM duckdb_tables() WHERE table_name = 'var_storage_level_inter_period'",
+        ),
+    ).n == 1
     # populate_with_defaults shouldn't change the solution
     TulipaEnergyModel.populate_with_defaults!(connection)
     energy_problem = TulipaEnergyModel.run_scenario(connection; show_log = :none)
