@@ -256,6 +256,7 @@ We will try to follow these during development and reviews.
   - Join on the full business key explicitly. Keep multi-column `ON` clauses aligned one key per line, and add aliases when they improve readability.
   - Use explicit column lists for stable schemas. Avoid `SELECT *` unless you are intentionally copying an internal row shape or staging table where the full schema is the point of the query.
   - When order matters, state it explicitly. Use `ARRAY_AGG(... ORDER BY ...)` for deterministic arrays, and only add a top-level `ORDER BY` when downstream Julia code, tests, or exported results rely on row order, since sorting is not free.
+  - Do not assume that ids created with `nextval('id')` follow the order of the time blocks (or of any other column): DuckDB may assign them in parallel. To link a row to its neighbour, compute the neighbour id with a window function, e.g., `LAG(cons.id) OVER (PARTITION BY ... ORDER BY cons.time_block_start) AS previous_id` and `LAST_VALUE(...)` for the cyclic condition, instead of using `id - 1` in Julia. See `_append_storage_data_to_indices` for an example.
   - For large write paths, prefer `DuckDB.Appender` or `DuckDB.register_table` together with `UPDATE ... FROM` over repeated single-row inserts or updates.
   - Prefer parameter binding for scalar values via `DuckDB.execute(..., [value])` when possible. Interpolate only validated identifiers or generated SQL fragments; when interpolating SQL string literals, quote them with `TulipaIO.FmtSQL.fmt_quote`.
 

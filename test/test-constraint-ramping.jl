@@ -13,6 +13,7 @@
         partition = 1,
         initial_state = (;),
         rolling_horizon = false,
+        reverse_ramping_ids = false,
     )
         tulipa = TB.TulipaData()
         TB.add_asset!(tulipa, "demand", :consumer; peak_demand = 1000.0)
@@ -60,6 +61,9 @@
             )
         end
         energy_problem = TEM.EnergyProblem(connection)
+        if reverse_ramping_ids
+            _reverse_ramping_constraint_ids!(connection)
+        end
         TEM.create_model!(
             energy_problem;
             rolling_horizon,
@@ -228,6 +232,96 @@ end
     )
 end
 
+@testitem "Ramping constraints use the previous time block when ids are not in time order" setup =
+    [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
+    # DuckDB may assign the constraint ids in any order, e.g., when it creates the tables in
+    # parallel, so the previous time block must not be taken as `id - 1`.
+    function ids_per_time_block(connection, table_name)
+        return Dict(
+            Int(row.time_block_start) => Int(row.id) for
+            row in DuckDB.query(connection, "SELECT id, time_block_start FROM cons_$table_name")
+        )
+    end
+
+    # - Without unit commitment
+    connection, energy_problem = create_ramping_problem(; reverse_ramping_ids = true)
+    model = energy_problem.model
+    table_name = :max_ramp_without_unit_commitment_aggregated_vintage_method
+    ids = ids_per_time_block(connection, table_name)
+    @test ids[1] > ids[2] > ids[3]
+    outgoing = energy_problem.constraints[table_name].expressions[:outgoing]
+
+    @test _verify_constraint_using_id(
+        model,
+        :max_ramp_up_without_unit_commitment_aggregated_vintage_method,
+        ids[2],
+        JuMP.@build_constraint(outgoing[ids[2]] - outgoing[ids[1]] <= 500.0),
+    )
+    @test _verify_constraint_using_id(
+        model,
+        :max_ramp_down_without_unit_commitment_aggregated_vintage_method,
+        ids[3],
+        JuMP.@build_constraint(outgoing[ids[3]] - outgoing[ids[2]] >= -500.0),
+    )
+    # The first time block has no previous time block
+    first_block_cons = JuMP.constraint_object(
+        model[:max_ramp_up_without_unit_commitment_aggregated_vintage_method][ids[1]],
+    )
+    @test isempty(JuMP.linear_terms(first_block_cons.func))
+
+    # - With unit commitment
+    connection, energy_problem = create_ramping_problem(;
+        unit_commitment = "basic",
+        initial_units = 2.0,
+        capacity = 200.0,
+        min_operating_point = 0.75,
+        max_ramp_up = 0.1,
+        max_ramp_down = 0.1,
+        reverse_ramping_ids = true,
+    )
+    model = energy_problem.model
+    table_name = :max_ramp_with_unit_commitment
+    ids = ids_per_time_block(connection, table_name)
+    @test ids[1] > ids[2] > ids[3]
+    cons = energy_problem.constraints[table_name]
+    units_on = cons.expressions[:units_on]
+    flow_above_min = cons.expressions[:flow_above_min_operating_point]
+
+    @test _verify_constraint_using_id(
+        model,
+        :max_ramp_up_with_unit_commitment,
+        ids[2],
+        JuMP.@build_constraint(
+            flow_above_min[ids[2]] - flow_above_min[ids[1]] <= 20.0 * units_on[ids[2]]
+        ),
+    )
+    @test _verify_constraint_using_id(
+        model,
+        :max_ramp_down_with_unit_commitment,
+        ids[2],
+        JuMP.@build_constraint(
+            flow_above_min[ids[2]] - flow_above_min[ids[1]] >= -20.0 * units_on[ids[1]]
+        ),
+    )
+    @test _verify_constraint_using_id(
+        model,
+        :max_output_flow_during_shut_down,
+        ids[2],
+        JuMP.@build_constraint(
+            flow_above_min[ids[1]] <= 200.0 * (0.1 * units_on[ids[1]] + 0.15 * units_on[ids[2]])
+        ),
+    )
+    # The first time block is linked to the last one (cyclic condition)
+    @test _verify_constraint_using_id(
+        model,
+        :max_output_flow_during_start_up,
+        ids[1],
+        JuMP.@build_constraint(
+            flow_above_min[ids[1]] <= 200.0 * (0.1 * units_on[ids[1]] + 0.15 * units_on[ids[3]])
+        ),
+    )
+end
+
 @testitem "Clustered UC ramping scales and clamps flexible blocks" setup =
     [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
     _, energy_problem = create_ramping_problem(;
@@ -357,6 +451,9 @@ end
     )
     TEM.populate_with_defaults!(connection)
     energy_problem = TEM.EnergyProblem(connection)
+    # Reversed ids check that the previous time block is not taken as `id - 1`; the ids below are
+    # looked up by time block
+    _reverse_ramping_constraint_ids!(connection)
     TEM.create_model!(energy_problem)
 
     model = energy_problem.model
