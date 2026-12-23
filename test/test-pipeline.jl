@@ -30,8 +30,10 @@ end
         TulipaEnergyModel.TulipaConstraint(connection, "cons_empty")
 
     # Primal values are saved even when duals are not computed
-    @test_logs (:warn, "Constraint no_attached has no attached constraints!") match_mode =
-        :any TulipaEnergyModel.save_solution!(energy_problem; compute_duals = false)
+    @test_logs (:warn, "Constraint no_attached has no attached constraints!") match_mode = :any TulipaEnergyModel.save_solution!(
+        energy_problem;
+        compute_duals = false,
+    )
 
     # The consumer balance table has a primal value column
     columns = [
