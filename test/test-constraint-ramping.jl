@@ -73,6 +73,76 @@
     end
 end
 
+@testitem "Ramping profile coefficients retain concrete types" setup = [CommonSetup] tags =
+    [:unit, :constraint, :fast] begin
+    profile = TEM.ProfileWithRollingHorizon([0.2, 0.6])
+    profiles = TEM.ProfileLookup(Dict(("availability", 2030, 1) => profile), Dict())
+    row = (
+        profile_name = "availability",
+        milestone_year = 2030,
+        rep_period = 1,
+        time_block_start = 1,
+        time_block_end = 2,
+        capacity = 100.0,
+    )
+    rows = [row, merge(row, (profile_name = missing,))]
+    coefficients = @inferred TEM._ramping_profile_times_capacity(rows, profiles, Float64)
+    @test coefficients ≈ [40.0, 100.0]
+    @test (@inferred TEM._ramping_profile_times_capacity(rows[1:0], profiles, Float64)) == Float64[]
+
+    model = JuMP.Model()
+    parameters = JuMP.@variable(model, [1:2] in JuMP.Parameter(1.0))
+    profile.rolling_horizon_variables = parameters
+    coefficients = @inferred TEM._ramping_profile_times_capacity(rows, profiles, JuMP.AffExpr)
+    @test JuMP.isequal_canonical(coefficients[1], 50.0 * (parameters[1] + parameters[2]))
+    @test JuMP.isequal_canonical(coefficients[2], JuMP.AffExpr(100.0))
+    @test isempty(@inferred TEM._ramping_profile_times_capacity(rows[1:0], profiles, JuMP.AffExpr))
+    coefficients =
+        @inferred TEM._ramping_profile_times_capacity(rows, profiles, Union{Float64,JuMP.AffExpr})
+    @test coefficients[1] isa JuMP.AffExpr
+    @test coefficients[2] === 100.0
+
+    @test (@inferred TEM._previous_ramping_id((
+        time_block_start = 2,
+        previous_id = 3,
+        cycle_id = 1,
+    ),)) == 3
+    @test (@inferred TEM._previous_ramping_id((
+        time_block_start = 1,
+        previous_id = missing,
+        cycle_id = 1,
+    ),)) == 1
+end
+
+@testitem "Non-UC rolling ramping preserves parameter coefficients" setup =
+    [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
+    connection, energy_problem = create_ramping_problem(; rolling_horizon = true)
+    model = energy_problem.model
+    table_name = :max_ramp_without_unit_commitment_aggregated_vintage_method
+    outgoing = energy_problem.constraints[table_name].expressions[:outgoing]
+    profile_name = only(
+        DuckDB.query(
+            connection,
+            "SELECT profile_name FROM assets_profiles WHERE asset = 'plant' AND profile_type = 'availability'",
+        ),
+    ).profile_name
+    availability =
+        energy_problem.profiles.rep_period[(profile_name, 2030, 1)].rolling_horizon_variables[2]
+    limit = JuMP.QuadExpr(500.0 * availability)
+    @test _verify_constraint_using_id(
+        model,
+        :max_ramp_up_without_unit_commitment_aggregated_vintage_method,
+        2,
+        JuMP.@build_constraint(outgoing[2] - outgoing[1] <= limit),
+    )
+    @test _verify_constraint_using_id(
+        model,
+        :max_ramp_down_without_unit_commitment_aggregated_vintage_method,
+        2,
+        JuMP.@build_constraint(outgoing[2] - outgoing[1] >= -limit),
+    )
+end
+
 @testitem "UC initial-state coverage: rolling first-block logic and ramping" setup =
     [CommonSetup, ConsRampingSetup] tags = [:unit, :constraint, :fast] begin
     _, energy_problem = create_ramping_problem(;
@@ -508,5 +578,53 @@ end
             current.id,
             expected_down,
         )
+    end
+end
+
+@testitem "Compact-vintage rolling ramping retains quadratic investment terms" setup = [CommonSetup] tags =
+    [:unit, :constraint, :fast] begin
+    connection = _multi_year_fixture()
+    DuckDB.query(
+        connection,
+        """UPDATE asset
+           SET ramping = true, max_ramp_up = 0.5, max_ramp_down = 0.5
+           WHERE asset = 'wind'""",
+    )
+    TEM.populate_with_defaults!(connection)
+    energy_problem = TEM.EnergyProblem(connection)
+    window_length = only(
+        DuckDB.query(
+            connection,
+            "SELECT MAX(num_timesteps) AS num_timesteps FROM rep_periods_data",
+        ),
+    ).num_timesteps
+    TEM.create_model!(
+        energy_problem;
+        rolling_horizon = true,
+        rolling_horizon_window_length = window_length,
+    )
+    investment_id = only(DuckDB.query(
+        connection,
+        """SELECT id FROM var_assets_investment
+           WHERE asset = 'wind' AND milestone_year = 2030""",
+    )).id
+    constraint_id = only(
+        DuckDB.query(
+            connection,
+            """SELECT id FROM cons_max_ramp_without_unit_commitment_compact_vintage_method
+               WHERE asset = 'wind' AND milestone_year = 2030 AND rep_period = 1
+                   AND time_block_start = 2""",
+        ),
+    ).id
+    investment = energy_problem.variables[:assets_investment].container[investment_id]
+    availability =
+        energy_problem.profiles.rep_period[("availability-wind2030", 2030, 1)].rolling_horizon_variables[2]
+    for (name, coefficient) in (
+        (:max_ramp_up_without_unit_commitment_compact_vintage_method, -25.0),
+        (:max_ramp_down_without_unit_commitment_compact_vintage_method, 25.0),
+    )
+        constraint = JuMP.constraint_object(energy_problem.model[name][constraint_id])
+        @test constraint.func isa JuMP.QuadExpr
+        @test JuMP.coefficient(constraint.func, availability, investment) ≈ coefficient
     end
 end
