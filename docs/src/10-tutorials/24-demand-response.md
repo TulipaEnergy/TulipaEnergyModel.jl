@@ -51,7 +51,7 @@ TEM.save_solution!(energy_problem)
 
 ## Inspect the shifted demand
 
-The solution tables report the upward and downward deviations for each DR block. Each displayed deviation is a block-level power change; multiply it by the block duration to obtain shifted energy.
+The solution tables report the upward and downward deviations for each DR block. Each displayed deviation is a block-level power change in GW; multiply it by the block duration in hours to obtain shifted energy in GWh.
 
 ```@example demand-response
 dr_solution = collect(DuckDB.query(connection, """

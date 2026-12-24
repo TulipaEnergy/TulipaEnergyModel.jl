@@ -169,7 +169,7 @@ plot(
     filtered_flow.solution;
     label=string(from_asset, " -> ", to_asset),
     xlabel="Hour",
-    ylabel="[MWh]",
+    ylabel="[GWh]",
     marker=:circle,
     markersize=2,
     linetype=:steppost, # try: stepmid, steppost, or steppre
@@ -300,7 +300,7 @@ plot(
     filtered_flow.solution;
     label=string(from_asset, " -> ", to_asset),
     xlabel="Hour",
-    ylabel="[MWh]",
+    ylabel="[GWh]",
     marker=:circle,
     markersize=2,
     linetype=:steppost, # try: stepmid, steppost, or steppre

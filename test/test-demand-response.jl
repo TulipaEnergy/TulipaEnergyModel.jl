@@ -102,6 +102,7 @@ end
 
     for cons in energy_problem.model[:dr_window_balance]
         @test JuMP.normalized_rhs(cons) == 0.0
+        @test JuMP.value(cons) ≈ 0.0 atol = 1e-8
     end
 end
 
@@ -220,7 +221,7 @@ end
             "SELECT dr_shifting_cost FROM asset_milestone WHERE asset = 'demand'",
         ),
     ).dr_shifting_cost
-    @test cost ≈ 1e-6
+    @test cost ≈ 1e-9
 end
 
 @testitem "Saturation mode bounds normalized cumulative shifting" setup =

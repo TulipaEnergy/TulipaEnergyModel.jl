@@ -544,8 +544,8 @@ end
     decommission = energy_problem.variables[:assets_decommission].container[decommission_id]
 
     for (asset, ramp_limit) in (
-        ("wind", JuMP.@expression(model, 0.6 + 12.5 * investment - 5.0 * decommission)),
-        ("ccgt", 400.0),
+        ("wind", JuMP.@expression(model, 0.0006 + 0.0125 * investment - 0.005 * decommission)),
+        ("ccgt", 0.4),
     )
         rows = collect(
             DuckDB.query(
@@ -620,8 +620,8 @@ end
     availability =
         energy_problem.profiles.rep_period[("availability-wind2030", 2030, 1)].rolling_horizon_variables[2]
     for (name, coefficient) in (
-        (:max_ramp_up_without_unit_commitment_compact_vintage_method, -25.0),
-        (:max_ramp_down_without_unit_commitment_compact_vintage_method, 25.0),
+        (:max_ramp_up_without_unit_commitment_compact_vintage_method, -0.025),
+        (:max_ramp_down_without_unit_commitment_compact_vintage_method, 0.025),
     )
         constraint = JuMP.constraint_object(energy_problem.model[name][constraint_id])
         @test constraint.func isa JuMP.QuadExpr
