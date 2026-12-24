@@ -395,8 +395,8 @@ plot(
     filtered_asset.dual_balance_consumer;
     #label=string(from_asset, &quot; -&gt; &quot;, to_asset),
     xlabel=&quot;Hour&quot;,
-    ylabel=&quot;[Euro/MWh]&quot;,
-    ylims=(0,200),
+    ylabel=&quot;[MEuro/GWh]&quot;,
+    ylims=(0,0.2),
     xlims=(0, 768),
     dpi=600,
 )
@@ -538,8 +538,8 @@ plot(
     filtered_nostorage.time_block_start, filtered_nostorage.dual_balance_consumer,
     label=&quot;No Storage&quot;,
     xlabel=&quot;Hour&quot;,
-    ylabel=&quot;[Euro/MWh]&quot;,
-    ylims=(0,200),
+    ylabel=&quot;[MEuro/GWh]&quot;,
+    ylims=(0,0.2),
     xlims=(0, 768),
     dpi=600
 )
@@ -569,7 +569,7 @@ plot(
     seriestype = :steppost,
     label      = &quot;No Storage&quot;,
     xlabel     = &quot;Hour (ranked)&quot;,
-    ylabel     = &quot;Price (euro/MWh)&quot;,
+    ylabel     = &quot;Price (Meuro/GWh)&quot;,
     xlims      = (0, 8760),
     dpi        = 600,
     legend     = :right
@@ -583,10 +583,10 @@ plot!(
 </code></pre><p>Notice the dramatic decrease of the electricity price as shown in the plot.</p><h2 id="8.-Further-analysis"><a class="docs-heading-anchor" href="#8.-Further-analysis">8. Further analysis</a><a id="8.-Further-analysis-1"></a><a class="docs-heading-anchor-permalink" href="#8.-Further-analysis" title="Permalink"></a></h2><p>Feel free to further tweak the input data and observe what happens to the system. You can directly tweak data in the connection by running queries like so (this is an example):</p><pre><code class="language-julia hljs">
 DBInterface.execute(connection, &quot;&quot;&quot;
     UPDATE asset
-    SET capacity = 10000.0
+    SET capacity = 10.0
     WHERE asset = &#39;ccgt_ccs&#39;
 &quot;&quot;&quot;)
 
 # Remember you can have a look at the state of the tables in the connection like so (example):
 
-TIO.get_table(connection, &quot;asset&quot;)</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../19-workflow-obz/">« Data-Handling Workflow (Example)</a><a class="docs-footer-nextpage" href="../21-commodity-price-profiles/">Commodity Price Profiles »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Wednesday 23 December 2026 22:46">Wednesday 23 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+TIO.get_table(connection, &quot;asset&quot;)</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../19-workflow-obz/">« Data-Handling Workflow (Example)</a><a class="docs-footer-nextpage" href="../21-commodity-price-profiles/">Commodity Price Profiles »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Thursday 24 December 2026 11:25">Thursday 24 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
