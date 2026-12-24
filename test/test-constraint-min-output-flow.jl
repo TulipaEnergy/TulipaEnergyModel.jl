@@ -394,7 +394,7 @@ end
 
     # ens has initial_units = 1 and is a producer with unit_commitment = 'none'.
     # Setting min_operating_point = 0.1 enforces a minimum output:
-    #   min_output = 0.1 * capacity(1115) * initial_units(1) = 111.5 MW
+    #   min_output = 0.1 * capacity(1.115) * initial_units(1) = 0.1115 GW
     DuckDB.query(
         connection,
         "UPDATE asset SET min_operating_point = 0.1 WHERE asset = 'ens' AND type = 'producer'",
@@ -405,7 +405,7 @@ end
     TulipaEnergyModel.solve_model!(energy_problem)
 
     @test energy_problem.solved
-    # The must-run constraint forces ens to produce at least min_op * capacity * initial_units = 111.5 MW,
+    # The must-run constraint forces ens to produce at least min_op * capacity * initial_units = 0.1115 GW,
     # increasing cost vs. the baseline (ens must dispatch even when cheaper options exist).
-    @test energy_problem.objective_value > 269238.43825
+    @test energy_problem.objective_value > 0.26923843825
 end

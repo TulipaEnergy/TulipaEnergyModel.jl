@@ -8,7 +8,7 @@ unit commitment and a positive `min_operating_point`.
 
 The constraint enforces:
 ```
-sum(capacity_coefficient * outgoing flows) >= min_operating_point [p.u.] * capacity [MW] * available_units [# of units]
+sum(capacity_coefficient * outgoing flows) >= min_operating_point [p.u.] * capacity [GW] * available_units [# of units]
 ```
 
 This activates only when `unit_commitment = 'none'` and `min_operating_point > 0`.

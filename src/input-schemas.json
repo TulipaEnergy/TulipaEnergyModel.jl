@@ -11,7 +11,7 @@
       "default": 0,
       "description": "Capacity for one unit of the asset (is therefore multiplied by number of existing plus number of invested assets).",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "capacity_storage_energy": {
       "constraints": {
@@ -20,7 +20,7 @@
       "default": 0,
       "description": "Capacity of one storage unit.",
       "type": "DOUBLE",
-      "unit_of_measure": "MWh"
+      "unit_of_measure": "GWh"
     },
     "consumer_balance_sense": {
       "constraints": {
@@ -69,7 +69,7 @@
         "minimum": 0
       },
       "default": 0,
-      "description": "Fixed ratio between the energy storage capacity [MWh] and the discharge/charge capacity [MW] when `storage_method_energy = 'use_fixed_energy_to_power_ratio'`.",
+      "description": "Fixed ratio between the energy storage capacity [GWh] and the discharge/charge capacity [GW] when `storage_method_energy = 'use_fixed_energy_to_power_ratio'`.",
       "type": "DOUBLE",
       "unit_of_measure": "h"
     },
@@ -294,37 +294,37 @@
       "default": 0.0,
       "description": "Fixed annual cost for the asset capacity.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MW/year"
+      "unit_of_measure": "MCUR/GW/year"
     },
     "fixed_cost_storage_energy": {
       "default": 0.0,
       "description": "Fixed annual cost for the asset storage capacity",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MWh/year"
+      "unit_of_measure": "MCUR/GWh/year"
     },
     "investment_cost": {
       "default": 0.0,
       "description": "Investment cost for the asset capacity.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MW"
+      "unit_of_measure": "MCUR/GW"
     },
     "investment_cost_storage_energy": {
       "default": 0.0,
       "description": "Investment cost for the asset energy storage capacity.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MWh"
+      "unit_of_measure": "MCUR/GWh"
     },
     "investment_max_limit": {
       "default": null,
       "description": "Maximum capacity for the asset investment. If the initial value is null, empty, or missing, there is no limit.",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "investment_max_limit_storage_energy": {
       "default": null,
       "description": "Maximum capacity for the asset storage energy investment. If the initial value is null, empty, or missing, there is no limit.",
       "type": "DOUBLE",
-      "unit_of_measure": "MWh"
+      "unit_of_measure": "GWh"
     },
     "investment_min_limit": {
       "constraints": {
@@ -333,7 +333,7 @@
       "default": 0.0,
       "description": "Minimum capacity for the asset investment.",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "investment_min_limit_storage_energy": {
       "constraints": {
@@ -342,7 +342,7 @@
       "default": 0.0,
       "description": "Minimum capacity for the asset storage energy investment.",
       "type": "DOUBLE",
-      "unit_of_measure": "MWh"
+      "unit_of_measure": "GWh"
     },
     "storage_charging_efficiency": {
       "constraints": {
@@ -408,10 +408,10 @@
       "constraints": {
         "minimum": 0
       },
-      "default": 1e-06,
+      "default": 1e-09,
       "description": "Small default shifting-cost regularizer per unit of upward shifted demand energy. Set an asset-specific economic value when known; use 0 to disable the regularizer.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MWh"
+      "unit_of_measure": "MCUR/GWh"
     },
     "dr_window_blocks": {
       "constraints": {
@@ -429,7 +429,7 @@
       "default": null,
       "description": "Total outgoing flow of the asset in the timestep before the start of each representative period. Used by the unit commitment ramping and start-up/shut-down output limits in the first time block. Requires `initial_units_on`. If null, empty, or missing, the ramping constraints in the first time block are cyclic when `initial_units_on` is also null, and are skipped (except the start-up limit) otherwise.",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "initial_storage_level": {
       "constraints": {
@@ -489,7 +489,7 @@
       "default": null,
       "description": "The maximum amount of energy across the timeframe (e.g., a year) that the asset must produce. If the initial value is null, empty, or missing, it will be no limit.",
       "type": "DOUBLE",
-      "unit_of_measure": "MWh"
+      "unit_of_measure": "GWh"
     },
     "milestone_year": {
       "description": "Year of investment and operation decisions in the optimization.",
@@ -511,7 +511,7 @@
       "default": null,
       "description": "The minimum amount of energy across the timeframe (e.g., a year) that the asset must produce. If the initial value is null, empty, or missing, it will be no limit.",
       "type": "DOUBLE",
-      "unit_of_measure": "MWh"
+      "unit_of_measure": "GWh"
     },
     "peak_demand": {
       "constraints": {
@@ -520,7 +520,7 @@
       "default": 0,
       "description": "Value that multiplies the demand profile time series.",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "shut_down_cost": {
       "constraints": {
@@ -529,7 +529,7 @@
       "default": null,
       "description": "Cost per unit shut down. Applies to 3var unit commitment.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/unit"
+      "unit_of_measure": "MCUR/unit"
     },
     "start_up_cost": {
       "constraints": {
@@ -538,7 +538,7 @@
       "default": null,
       "description": "Cost per unit started up. Applies to 3var unit commitment.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/unit"
+      "unit_of_measure": "MCUR/unit"
     },
     "storage_inflows": {
       "constraints": {
@@ -547,7 +547,7 @@
       "default": 0,
       "description": "Value that multiplies the inflow profile time series.",
       "type": "DOUBLE",
-      "unit_of_measure": "MWh/year"
+      "unit_of_measure": "GWh/year"
     },
     "units_on_cost": {
       "constraints": {
@@ -556,7 +556,7 @@
       "default": null,
       "description": "Cost of keeping unit online for one hour or the objective function coefficient on `units_on` variable. e.g., no_load cost or idling cost",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/p.u./h"
+      "unit_of_measure": "MCUR/p.u./h"
     }
   },
   "assets_profiles": {
@@ -685,7 +685,7 @@
       "default": 0,
       "description": "Capacity for one unit of the transport flow (is therefore multiplied by number of existing plus invested number of transport assets).",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "carrier": {
       "default": null,
@@ -806,7 +806,7 @@
       "default": 0.0,
       "description": "Fixed annual cost for the transport asset capacity.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MW/year"
+      "unit_of_measure": "MCUR/GW/year"
     },
     "from_asset": {
       "description": "Name of the asset. Same as the one in the `asset` table.",
@@ -816,13 +816,13 @@
       "default": 0.0,
       "description": "Investment cost for the transport asset capacity.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MW"
+      "unit_of_measure": "MCUR/GW"
     },
     "investment_max_limit": {
       "default": null,
       "description": "Maximum capacity for the transport flow investment. If the initial value is null, empty, or missing, there is no limit.",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "investment_min_limit": {
       "constraints": {
@@ -831,7 +831,7 @@
       "default": 0.0,
       "description": "Minimum capacity for the transport flow investment.",
       "type": "DOUBLE",
-      "unit_of_measure": "MW"
+      "unit_of_measure": "GW"
     },
     "producer_efficiency": {
       "constraints": {
@@ -861,7 +861,7 @@
       "default": 0,
       "description": "Price of the commodity.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MWh or other units depending on the commodity"
+      "unit_of_measure": "MCUR/GWh or other units depending on the commodity"
     },
     "dc_opf": {
       "default": false,
@@ -885,7 +885,7 @@
       "default": 0,
       "description": "Variable cost for the flow.",
       "type": "DOUBLE",
-      "unit_of_measure": "CUR/MWh"
+      "unit_of_measure": "MCUR/GWh"
     },
     "reactance": {
       "default": 0.3,
@@ -931,7 +931,7 @@
       "default": 0,
       "description": "Constant `C` in `flow_1 {==;>=;<=} C + A x flow_2` relationship constraint",
       "type": "DOUBLE",
-      "unit_of_measure": "MWh"
+      "unit_of_measure": "GWh"
     },
     "flow_1_from_asset": {
       "description": "Name of the `from_asset` of the `flow_1` in `flow_1 {==;>=;<=} C + A x flow_2` relationship constraint. Same as the one in the `asset` table.",
@@ -1042,7 +1042,8 @@
     },
     "rhs": {
       "description": "Right-hand-side of the group constraint.",
-      "type": "DOUBLE"
+      "type": "DOUBLE",
+      "unit_of_measure": "GW"
     }
   },
   "investment_group_asset_membership": {
@@ -1053,7 +1054,8 @@
     "coefficient": {
       "default": 1.0,
       "description": "Coefficient of the expression selected by invest_method for this asset.",
-      "type": "DOUBLE"
+      "type": "DOUBLE",
+      "unit_of_measure": "GW/unit"
     },
     "group_name": {
       "description": "Investment group to which the asset belongs to.",
@@ -1075,9 +1077,10 @@
       "type": "INTEGER"
     },
     "power_system_base": {
-      "default": 100.0,
-      "description": "The power system base in MVA.",
-      "type": "DOUBLE"
+      "default": 0.1,
+      "description": "The power system base in GVA.",
+      "type": "DOUBLE",
+      "unit_of_measure": "GVA"
     },
     "risk_aversion_confidence_level_alpha": {
       "constraints": {
